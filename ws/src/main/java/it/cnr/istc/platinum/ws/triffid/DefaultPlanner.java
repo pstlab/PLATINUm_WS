@@ -1,9 +1,14 @@
 package it.cnr.istc.platinum.ws.triffid;
 
+import org.jgrapht.traverse.DepthFirstIterator;
+
 import it.cnr.istc.platinum.ws.triffid.solver.TriffidSolver;
 import it.cnr.istc.platinum.ws.triffid.strategy.TriffidHeuristicSearchStrategy;
 import it.cnr.istc.pst.platinum.ai.deliberative.Planner;
+import it.cnr.istc.pst.platinum.ai.deliberative.heuristic.HierarchicalFlawSelectionHeuristic;
 import it.cnr.istc.pst.platinum.ai.deliberative.heuristic.RandomFlawSelectionHeuristic;
+import it.cnr.istc.pst.platinum.ai.deliberative.solver.PseudoControllabilityAwareSolver;
+import it.cnr.istc.pst.platinum.ai.deliberative.strategy.DepthFirstSearchStrategy;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.annotation.cfg.FrameworkLoggerConfiguration;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.annotation.cfg.deliberative.FlawSelectionHeuristicsConfiguration;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.annotation.cfg.deliberative.PlannerSolverConfiguration;
@@ -17,23 +22,25 @@ import it.cnr.istc.pst.platinum.ai.framework.utils.log.FrameworkLoggingLevel;
 @PlannerSolverConfiguration(
 
     // set custom solver 
-    solver = TriffidSolver.class,
-
-    // set timeout to 3 minute
-    timeout = 180000
+    //solver = TriffidSolver.class,
+    solver = PseudoControllabilityAwareSolver.class,
+    // set timeout to 1 minute
+    timeout = 60000
 )
 @FlawSelectionHeuristicsConfiguration(
-    heuristics = RandomFlawSelectionHeuristic.class
+    //heuristics = RandomFlawSelectionHeuristic.class
+    heuristics = HierarchicalFlawSelectionHeuristic.class
 )
 @SearchStrategyConfiguration(
-    strategy = TriffidHeuristicSearchStrategy.class
+    //strategy = TriffidHeuristicSearchStrategy.class
+    strategy = DepthFirstSearchStrategy.class
 )
 @FrameworkLoggerConfiguration(
     level = FrameworkLoggingLevel.OFF
 )
-public class TriffidPlanner extends Planner {
+public class DefaultPlanner extends Planner {
 
-    protected TriffidPlanner() {
+    protected DefaultPlanner() {
         super();
     }
 }

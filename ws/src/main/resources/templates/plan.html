@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+    <title>Plan</title>
+    <script src="https://cdn.jsdelivr.net/npm/frappe-gantt/dist/frappe-gantt.umd.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/frappe-gantt/dist/frappe-gantt.css">
+
+    <style>
+        #gantt {
+          height: 500px;
+          margin: 20px;
+        }
+      </style>
+
+
+</head>
+<body>
+<div layout:fragment="content">
+
+    <div class="container">
+
+    <h4>Run the (Timeline-based) Planning Process</h4>
+
+        <p th:if="${plannerReady}" class="text-success">✅ Planner is configured and ready.</p>
+        <p th:unless="${plannerReady}" class="text-warning">⚠️ Please configure the planner first.</p>
+
+        <form th:action="@{/plan/synthesis}" method="post">
+            <button type="submit" class="btn btn-primary"
+                    th:disabled="${!plannerReady}">
+                Start Planning
+            </button>
+        </form>
+
+    </div>
+
+    <!-- 📝 Planner Output Container -->
+    <div class="container mt-4">
+        <div th:if="${plannerOutput}" class="card shadow p-3 mb-4">
+            <p class="card-title">📄 Planner Output:</p>
+            <pre th:text="${plannerOutput}" class="card-text bg-light p-3 rounded"></pre>
+        </div>
+    </div>
+
+
+    <!-- Gantt Chart of the plan -->
+    <div id="gantt">Loading Gantt chart...</div>
+
+</div>
+
+<script>
+    window.addEventListener('DOMContentLoaded', () => {
+      fetch('/api/plan')
+        .then(res => res.ok ? res.json() : Promise.reject("Failed to fetch"))
+        .then(data => {
+          const tasks = [];
+
+          data.timelines?.forEach(tl => {
+            tl.tokens?.forEach(token => {
+              tasks.push({
+                id: token.id.toString(),
+                name: `${tl.name}: ${token.signature}`,
+                start: toDate(token.start),
+                end: toDate(token.end),
+                progress: 100,
+              });
+            });
+          });
+
+          new Gantt("#gantt", tasks);
+        })
+        .catch(err => {
+          document.getElementById("gantt").textContent = "Error loading Gantt: " + err;
+          console.error(err);
+        });
+
+      function toDate([s, ms]) {
+        const base = new Date("2025-01-01T00:00:00Z");
+        return new Date(base.getTime() + s * 1000 + ms);
+      }
+    });
+  </script>
+
+</body>
+</html>
