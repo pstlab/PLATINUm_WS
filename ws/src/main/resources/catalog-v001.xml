@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<catalog prefer="public" xmlns="urn:oasis:names:tc:entity:xmlns:xml:catalog">
+    <group id="Folder Repository, directory=, recursive=true, Auto-Update=true, version=2" prefer="public" xml:base="">
+        <uri id="Automatically generated entry, Timestamp=1711709176718" name="duplicate:http://www.istc.cnr.it/pstlab/ontologies/2023/1/hermes/" uri="hermes_20240327.rdf"/>
+        <uri id="Automatically generated entry, Timestamp=1711709176718" name="duplicate:http://www.istc.cnr.it/pstlab/ontologies/2023/1/hermes/" uri="hermes_20240209.rdf"/>
+        <uri id="Automatically generated entry, Timestamp=1711709176718" name="duplicate:http://www.istc.cnr.it/pstlab/ontologies/2023/1/hermes/" uri="hermes_20240212.rdf"/>
+        <uri id="Automatically generated entry, Timestamp=1711709176718" name="duplicate:http://www.istc.cnr.it/pstlab/ontologies/2023/1/hermes/" uri="hermes_20240328.rdf"/>
+        <uri id="Automatically generated entry, Timestamp=1711709176718" name="duplicate:http://www.istc.cnr.it/pstlab/ontologies/2023/1/hermes/" uri="hermes_20240202.owl"/>
+    </group>
+</catalog>
