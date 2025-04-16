@@ -1,4 +1,4 @@
-package it.cnr.istc.platinum.ws.app;
+package it.cnr.istc.platinum.ws.app.service.planning;
 
 import java.io.IOException;
 
@@ -15,13 +15,19 @@ import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.plan.SolutionPlan;
  * 
  */
 @Service
-public class PlatinumConfigurationService {
+public class PlannerConfigurationService {
 
     @Autowired
     private ObjectMapper mapper;
 
-    @Value("${planner.home}")
+    @Value("${service.planner.config.home}")
 	private String home;						// home folder of the planning engine
+
+    @Value("${service.planner.config.domains}")
+    private String domainFolder;                // domain folder of the planning engine
+
+    @Value("${service.planner.config.problems}")
+    private String problemFolder;               // problem folder of the planning engine
 
     private String ddl;                         // path to DDL file
 
@@ -32,7 +38,7 @@ public class PlatinumConfigurationService {
     /**
      * 
      */
-    protected PlatinumConfigurationService() {
+    protected PlannerConfigurationService() {
         super();
         this.ddl = null;
         this.pdl = null;
@@ -61,6 +67,22 @@ public class PlatinumConfigurationService {
      */
     public String getDomainDescriptionFile() {
         return this.ddl;
+    }
+
+    /**
+     * 
+     * @return
+     */
+    public String getDomainFolder() {
+        return domainFolder;
+    }
+
+    /**
+     * 
+     * @return
+     */
+    public String getProblemFolder() {
+        return problemFolder;
     }
 
     /**

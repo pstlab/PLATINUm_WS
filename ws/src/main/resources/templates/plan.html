@@ -4,15 +4,9 @@
       layout:decorate="~{layout}">
 <head>
     <title>Plan</title>
-    <script src="https://cdn.jsdelivr.net/npm/frappe-gantt/dist/frappe-gantt.umd.js"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/frappe-gantt/dist/frappe-gantt.css">
 
-    <style>
-        #gantt {
-          height: 500px;
-          margin: 20px;
-        }
-      </style>
+    <link href="https://unpkg.com/vis-timeline@latest/styles/vis-timeline-graph2d.min.css" rel="stylesheet" />
+    <script src="https://unpkg.com/vis-timeline@latest/standalone/umd/vis-timeline-graph2d.min.js"></script>
 
 
 </head>
@@ -20,8 +14,8 @@
 <div layout:fragment="content">
 
     <div class="container">
-
-    <h4>Run the (Timeline-based) Planning Process</h4>
+      
+        <h4>Timeline-based Planning Process</h4>
 
         <p th:if="${plannerReady}" class="text-success">✅ Planner is configured and ready.</p>
         <p th:unless="${plannerReady}" class="text-warning">⚠️ Please configure the planner first.</p>
@@ -35,52 +29,128 @@
 
     </div>
 
-    <!-- 📝 Planner Output Container -->
-    <div class="container mt-4">
-        <div th:if="${plannerOutput}" class="card shadow p-3 mb-4">
-            <p class="card-title">📄 Planner Output:</p>
-            <pre th:text="${plannerOutput}" class="card-text bg-light p-3 rounded"></pre>
-        </div>
+    <div th:if="${plannerReady}" class="container p-4">
+
+      <h4>Planned Timelines</h4>
+
+      <!-- Gantt Chart of the plan -->
+      <div  id="gantt-container" class="mt-4 mb-3 card shadow"></div>
+
+      <!-- 📝 Planner Output Container -->
+      <div class="container mt-4">
+          <div th:if="${plannerOutput}" class="card shadow p-4">
+              <p class="card-title">Plan in JSON format</p>
+              <pre id="jsonOutput" th:text="${plannerOutput}" class="card-text bg-light p-3 rounded"></pre>
+          </div>
+      </div>
+
     </div>
 
 
-    <!-- Gantt Chart of the plan -->
-    <div id="gantt">Loading Gantt chart...</div>
 
-</div>
+   
+
+
 
 <script>
-    window.addEventListener('DOMContentLoaded', () => {
-      fetch('/api/plan')
-        .then(res => res.ok ? res.json() : Promise.reject("Failed to fetch"))
-        .then(data => {
-          const tasks = [];
+  fetch("/api/plan/last")
+    .then(res => {
 
-          data.timelines?.forEach(tl => {
-            tl.tokens?.forEach(token => {
-              tasks.push({
-                id: token.id.toString(),
-                name: `${tl.name}: ${token.signature}`,
-                start: toDate(token.start),
-                end: toDate(token.end),
-                progress: 100,
-              });
-            });
-          });
+      const contentType = res.headers.get("content-type") || "";
 
-          new Gantt("#gantt", tasks);
-        })
-        .catch(err => {
-          document.getElementById("gantt").textContent = "Error loading Gantt: " + err;
-          console.error(err);
-        });
-
-      function toDate([s, ms]) {
-        const base = new Date("2025-01-01T00:00:00Z");
-        return new Date(base.getTime() + s * 1000 + ms);
+      if (!res.ok) {
+        throw new Error(`HTTP error! Status: ${res.status}`);
       }
+
+      if (!contentType.includes("application/json")) {
+        throw new Error("No plan ready");
+      }
+
+      return res.json();
+    })
+    .then(data => {
+      document.getElementById("jsonOutput").textContent = JSON.stringify(data, null, 2);
+
+      const items = [];
+      const groups = [];
+      let earliestStart = Infinity;  // Start with the maximum possible value
+      const horizon = data.horizon;  // Horizon from the JSON (in seconds)
+
+      // Traverse timelines to find the earliest start time
+      data.timelines?.forEach((timeline, index) => {
+        const groupId = `group_${index}`;
+        groups.push({ id: groupId, content: timeline.name });
+
+        timeline.tokens.forEach(token => {
+          const start = toMillis(token.start);
+          const duration = token.duration[0];  // Minimum duration (first value in the array)
+
+          // Update the earliest start time considering the token's start time and duration
+          const tokenStart = start - duration * 1000;  // Subtract the duration from the start time
+          earliestStart = Math.min(earliestStart, tokenStart);
+
+          // Add token to items array
+          items.push({
+            id: `token_${token.id}`,
+            group: groupId,
+            content: token.signature,
+            start: new Date(start),
+            end: new Date(start + duration * 1000), // Adjust token end based on the duration
+            title: `Token: ${token.signature}, Duration: ${token.duration[0]}s`
+          });
+        });
+      });
+
+      // Set the adjusted start time to the earliestStart
+      const container = document.getElementById("gantt-container");
+
+      const options = {
+        stack: false,          // Stack items vertically
+        zoomable: true,        // Allow zooming
+        showCurrentTime: false, // Don't show the current time line
+        start: new Date(0), // Start at 0 (origin)
+        end: new Date(horizon * 1000), // Set the end time based on horizon
+        orientation: 'top',    // Horizontal timeline
+        format: {              // Custom format for axis labels
+          minorLabels: function (date) {
+            const seconds = Math.floor(date / 1000); // Convert milliseconds to seconds
+            return `${seconds}s`;  // Display in seconds
+          },
+          majorLabels: function (date) {
+            const seconds = Math.floor(date / 1000); // Convert milliseconds to seconds
+            return `${seconds}s`;  // Display in seconds
+          }
+        },
+        tooltip: {
+          followMouse: true
+        },
+        zoomMin: 1000, // Minimum zoom level (1 second per pixel)
+        zoomMax: horizon * 1000, // Maximum zoom level (the horizon in milliseconds)
+        range: {
+          min: new Date(0), // Origin (0)
+          max: new Date(horizon * 1000) // Horizon
+        }
+      };
+
+      // Initialize the timeline with the configuration
+      const timeline = new vis.Timeline(container, items, groups, options);
+    })
+    .catch(err => {
+      document.getElementById("jsonOutput").textContent = err;
+      console.error(err);
     });
-  </script>
+
+  // Function to convert the token start and end times to milliseconds
+  function toMillis([s, ms]) {
+    return s * 1000;
+  }
+
+
+</script>
+
+    
+
+</div>
 
 </body>
 </html>

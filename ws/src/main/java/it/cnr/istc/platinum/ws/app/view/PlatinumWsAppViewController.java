@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
+import org.eclipse.paho.client.mqttv3.MqttException;
 import org.slf4j.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.web.servlet.error.ErrorController;
@@ -20,7 +21,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
-import it.cnr.istc.platinum.ws.app.PlatinumConfigurationService;
+import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.MqttBrokerService;
+import it.cnr.istc.platinum.ws.app.service.planning.PlannerConfigurationService;
 import it.cnr.istc.platinum.ws.triffid.DefaultPlanner;
 import it.cnr.istc.pst.platinum.ai.deliberative.Planner;
 import it.cnr.istc.pst.platinum.ai.deliberative.PlannerBuilder;
@@ -42,7 +44,10 @@ public class PlatinumWsAppViewController implements ErrorController {
 	private static final Logger logger = LoggerFactory.getLogger(PlatinumWsAppViewController.class);
 
 	@Autowired
-	private PlatinumConfigurationService service;
+	private PlannerConfigurationService service;
+
+	@Autowired
+	private MqttBrokerService broker;
 
 	/**
 	 * 
@@ -126,12 +131,26 @@ public class PlatinumWsAppViewController implements ErrorController {
 			// update the service with the plan 
 			this.service.setPlan(plan);
 
+
+			// establish connection to the broker
+			this.broker.connect();
+			// map plan object to JSON
+			JsonNode jnode = this.service.plan2json();
+			String jplan = jnode.toPrettyString();
+			// publish the plan through the broker
+			this.broker.publish(this.broker.getTopicSynthesis(), jplan);
+
 		} catch (SynchronizationCycleException | ProblemInitializationException ex) {
 			logger.error("Unable to create a plan database structure: " + ex.getMessage());
 			model.addAttribute("plannerOutput", "{}");
 		} catch (NoSolutionFoundException ex) {
 			logger.warn("Unable to find a valid plan " + ex.getMessage());
 			model.addAttribute("plannerOutput", "{}");
+		} catch (IOException | MqttException ex) {
+			logger.warn("Error publishing plan through MQTT Broker: " + ex.getMessage());
+		} finally {
+			// close broker connection 
+			this.broker.disconnect();
 		}
 
 		model.addAttribute("page", "plan");

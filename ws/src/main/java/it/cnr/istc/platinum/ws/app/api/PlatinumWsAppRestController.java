@@ -1,6 +1,10 @@
 package it.cnr.istc.platinum.ws.app.api;
 
+import java.io.File;
 import java.io.IOException;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
 import org.slf4j.*;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,7 +14,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
-import it.cnr.istc.platinum.ws.app.PlatinumConfigurationService;
+import it.cnr.istc.platinum.ws.app.service.planning.PlannerConfigurationService;
+
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
@@ -26,7 +31,7 @@ public class PlatinumWsAppRestController {
     private static final Logger logger = LoggerFactory.getLogger(PlatinumWsAppRestController.class);
 
     @Autowired
-	private PlatinumConfigurationService service;
+	private PlannerConfigurationService service;
 
     /**
      * Retrieve the last planned plan if any
@@ -50,5 +55,30 @@ public class PlatinumWsAppRestController {
         }
     }
     
+    /**
+     * 
+     * @return
+     */
+    @GetMapping("/list/domains")
+    public ResponseEntity<List<String>> listDomainFiles() {
+        // get domain folder
+        File folder = new File(this.service.getDomainFolder());
+        String[] files = folder.list();
+        if (files == null) return ResponseEntity.ok(Collections.emptyList());
+        return ResponseEntity.ok(Arrays.asList(files));
+    }
+
+    /**
+     * 
+     * @return
+     */
+    @GetMapping("/list/problems")
+    public ResponseEntity<List<String>> listProblemFiles() {
+        // get domain folder
+        File folder = new File(this.service.getProblemFolder());
+        String[] files = folder.list();
+        if (files == null) return ResponseEntity.ok(Collections.emptyList());
+        return ResponseEntity.ok(Arrays.asList(files));
+    }
 
 }
