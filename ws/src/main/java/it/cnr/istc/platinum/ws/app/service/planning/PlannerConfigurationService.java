@@ -4,12 +4,26 @@ import java.io.IOException;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.mongodb.core.aggregation.ArrayOperators.ArrayToObject;
 import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.DoubleNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
+import it.cnr.istc.pst.platinum.ai.framework.domain.component.Constraint;
+import it.cnr.istc.pst.platinum.ai.framework.domain.component.Token;
+import it.cnr.istc.pst.platinum.ai.framework.microkernel.ConstraintCategory;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.plan.SolutionPlan;
+import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.plan.Timeline;
+import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.relations.Relation;
+import it.cnr.istc.pst.platinum.ai.lang.ddl.v3.parser.ddl3Parser.ddl_return;
+
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * 
@@ -140,23 +154,101 @@ public class PlannerConfigurationService {
      * @return
      * @throws IOException
      */
-    public JsonNode plan2json() throws IOException {
+    public ObjectNode plan2json() throws IOException {
 
-        // prepare JSON node with an empty object
-        JsonNode jnode = this.mapper.readTree("{}");
+        // prepare empty JSON node with an empty object
+        ObjectNode jnode = this.mapper.createObjectNode();
         // check if a plan is available
         if (this.plan != null) {
-            // Fix missing quotes around keys like: observations: [] ➜ "observations": []
-            String fixed = this.plan.toString()
-                .replaceAll("(?m)(^|\\s)([a-zA-Z0-9_]+):", "\"$2\":")
-                .replaceAll(",\\s*]", "]")    // Remove trailing commas in arrays
-                .replaceAll(",\\s*}", "}");   // Remove trailing commas in objects
 
-            // get json node
-            jnode = this.mapper.readTree(fixed);
+            // create the root node of the json object
+            jnode = this.mapper.createObjectNode();
+            // put object data
+            jnode.put("horizon", this.plan.getHorizon());
+            // array node for makespan
+            ArrayNode makespan = this.mapper.createArrayNode();
+            makespan.add(this.plan.getMakespan()[0]);
+            makespan.add(this.plan.getMakespan()[1]);
+            jnode.set("makespan", makespan);
+            jnode.put("controllability", this.plan.getPlanControllabilityType().toString());
+            jnode.put("solving_time", this.plan.getSolvingTime());
+            
+            // create array nodes for timelines
+            ArrayNode timelines = this.mapper.createArrayNode();
+            for (Timeline tl : this.plan.getTimelines()) {
+                // crate object
+                ObjectNode tnode = this.mapper.createObjectNode();
+                tnode.put("name", tl.getName());
+
+                // create tokens
+                ArrayNode tokens = this.mapper.createArrayNode();
+                for (Token tk : tl.getTokens()) {
+
+                    // create token object node
+                    ObjectNode tknode = this.mapper.createObjectNode();
+                    // set token id
+                    tknode.put("id", tk.getId()); 
+                    // set signature
+                    tknode.put("signature", tk.getPredicate().getGroundSignature());
+
+                    // create array object
+                    ArrayNode snode = this.mapper.createArrayNode();
+                    snode.add(tk.getInterval().getStartTime().getLowerBound());
+                    snode.add(tk.getInterval().getStartTime().getUpperBound());
+                    // set start bound
+                    tknode.set("start", snode);
+
+                    // create array object
+                    ArrayNode dnode = this.mapper.createArrayNode();
+                    dnode.add(tk.getInterval().getDurationLowerBound());
+                    dnode.add(tk.getInterval().getDurationUpperBound());
+                    // set duration
+                    tknode.set("duration", dnode);                    
+
+                    // create array object
+                    ArrayNode enode = this.mapper.createArrayNode();
+                    enode.add(tk.getInterval().getEndTime().getLowerBound());
+                    enode.add(tk.getInterval().getEndTime().getUpperBound());
+                    // set end time
+                    tknode.set("end", enode);
+
+                    // add token node to array
+                    tokens.add(tknode);
+                }
+
+                // add tokens to timeline
+                tnode.set("tokens", tokens);
+                // add timeline node
+                timelines.add(tnode);
+            }
+
+
+            // create array nodes for relations
+            ArrayNode relations = this.mapper.createArrayNode();
+            for (Relation rel : this.plan.getRelations()) {
+                // check relation type
+                if (rel.getType().getCategory().equals(ConstraintCategory.TEMPORAL_CONSTRAINT)) {
+                   
+                    // create object
+                    ObjectNode rnode = this.mapper.createObjectNode();
+                    // set attributes
+                    rnode.put("reference", rel.getReference().getToken().getId());
+                    rnode.put("target", rel.getTarget().getToken().getId());
+                    rnode.put("constraint", rel.getConstraint().getLabel());
+                    // add relation 
+                    relations.add(rnode);
+                }
+              
+             }
+
+            // set timelines to root node
+            jnode.set("timelines", timelines);
+            // set relations to root node
+            jnode.set("relations", relations);
         }
 
         // get the node
         return jnode;
     }
-}
+    
+}    

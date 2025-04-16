@@ -132,11 +132,12 @@ public class PlatinumWsAppViewController implements ErrorController {
 			this.service.setPlan(plan);
 
 
-			// establish connection to the broker
-			this.broker.connect();
 			// map plan object to JSON
 			JsonNode jnode = this.service.plan2json();
 			String jplan = jnode.toPrettyString();
+			logger.debug("Solution plan: \n" + jplan);
+			// establish connection to the broker
+			this.broker.connect();
 			// publish the plan through the broker
 			this.broker.publish(this.broker.getTopicSynthesis(), jplan);
 
@@ -146,7 +147,9 @@ public class PlatinumWsAppViewController implements ErrorController {
 		} catch (NoSolutionFoundException ex) {
 			logger.warn("Unable to find a valid plan " + ex.getMessage());
 			model.addAttribute("plannerOutput", "{}");
-		} catch (IOException | MqttException ex) {
+		} catch (IOException ex) {
+			logger.error("Error converting plan to JSON format: " + ex.getMessage());
+		} catch (MqttException ex) {
 			logger.warn("Error publishing plan through MQTT Broker: " + ex.getMessage());
 		} finally {
 			// close broker connection 
