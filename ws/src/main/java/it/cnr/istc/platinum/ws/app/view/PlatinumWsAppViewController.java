@@ -346,15 +346,14 @@ public class PlatinumWsAppViewController implements ErrorController {
         return "redirect:/configure";
     }
 
+	/**
+	 * 
+	 * @param model
+	 * @return
+	 */
 	@GetMapping("/write")
-    public String showWritePage() {
-        return "write";
-    }
-
-    @PostMapping("/write/submit")
-    public String handleWriteSubmit(@RequestParam("modelContent") String modelContent, Model model) {
-        // Save or process the modelContent as needed
-        model.addAttribute("message", "Model submitted successfully!");
+    public String showWritePage(Model model) {
+		model.addAttribute("page", "write");
         return "write";
     }
 }

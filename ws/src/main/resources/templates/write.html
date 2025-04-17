@@ -80,6 +80,58 @@
                             }
                         }); 
 
+                        monaco.languages.setLanguageConfiguration('ddl', {
+                            brackets: [
+                                ['{', '}'],
+                                ['[', ']'],
+                                ['(', ')']
+                            ],
+                            autoClosingPairs: [
+                                { open: '{', close: '}' },
+                                { open: '[', close: ']' },
+                                { open: '(', close: ')' },
+                                { open: '"', close: '"' },
+                                { open: "'", close: "'" }
+                            ],
+                            surroundingPairs: [
+                                { open: '{', close: '}' },
+                                { open: '[', close: ']' },
+                                { open: '(', close: ')' },
+                                { open: '"', close: '"' },
+                                { open: "'", close: "'" }
+                            ],
+                            colorizedBracketPairs: [
+                                ['{', '}'],
+                                ['[', ']'],
+                                ['(', ')']
+                            ]
+                            });
+
+
+                        monaco.languages.registerCompletionItemProvider('ddl', {
+                            triggerCharacters: [],
+                            provideCompletionItems: function () {
+                                const keywords = [
+                                'DOMAIN', 'TEMPORAL_MODULE', 'PAR_TYPE', 'NumericParameterType',
+                                'EnumerationParameterType', 'COMP_TYPE', 'COMPONENT', 'SYNCHRONIZE',
+                                'VALUE', 'PROBLEM', 'REQUIREMENT', 'PRODUCTION', 'CONSUMPTION',
+                                'FLEXIBLE', //'BOUNDED', 'ESTA_LIGHT', 'ESTA_LIGHT_MAX_CONSUMPTION',
+                                'MEETS', 'MET-BY', 'BEFORE', 'AFTER', 'EQUALS', 'STARTS', 'FINISHES',
+                                'DURING', 'CONTAINS', 'OVERLAPS', 'AT', 'AT-START', 'AT-END', 
+                                'SingletonStateVariable'
+                                ];
+
+                                const suggestions = keywords.map(kw => ({
+                                    label: kw,
+                                    kind: monaco.languages.CompletionItemKind.Keyword,
+                                    insertText: kw,
+                                    documentation: `${kw} keyword`
+                                }));
+
+                                return { suggestions };
+                            }
+                        });
+
                         modelEditor = monaco.editor.create(document.getElementById('editorDdl'), {
                             value: localStorage.getItem("modelEditorContent"),
                             language: 'ddl',

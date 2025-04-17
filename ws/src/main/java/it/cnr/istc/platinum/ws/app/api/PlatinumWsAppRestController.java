@@ -82,6 +82,7 @@ public class PlatinumWsAppRestController {
     }
 
     /**
+     * TODO 
      * 
      * @param model
      * @return
@@ -90,12 +91,13 @@ public class PlatinumWsAppRestController {
     public ResponseEntity<String> writeModel(@RequestBody String model) {
 
         // write the received model description
-        logger.info(model);
+        logger.debug(model);
         // Save or process the model
         return ResponseEntity.ok("Model received");
     }
 
     /**
+     * TODO 
      * 
      * @param problem
      * @return
@@ -104,7 +106,7 @@ public class PlatinumWsAppRestController {
     public ResponseEntity<String> writeProblem(@RequestBody String problem) {
 
         // print received problem description
-        logger.info(problem);
+        logger.debug(problem);
         // Save or process the problem
         return ResponseEntity.ok("Problem received");
     }
