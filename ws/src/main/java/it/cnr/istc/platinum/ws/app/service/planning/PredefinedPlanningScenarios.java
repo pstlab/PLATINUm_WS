@@ -5,36 +5,51 @@ package it.cnr.istc.platinum.ws.app.service.planning;
  */
 public enum PredefinedPlanningScenarios {
 
-    SATELLITE("satellite", "satellite.ddl", "satellite.pdl"),
+    SATELLITE("SATELLITE", "Simple scenario taken from the paper (Cialdea et al. ActaInformatica 2016) with the coordination of the science operations of a satellite", "satellite.ddl", "satellite.pdl"),
 
-    HOSPITAL("hospital", "hospital.ddl", "hospital.pdl");
+    HOSPITAL("HOSPITAL", "Scenario entailing a social robot to autonomously carry out socially assistive tasks in a hospital.", "hospital.ddl", "hospital.pdl");
 
     private String label;
+    private String description;
     private String ddl;
     private String pdl;
 
-    private PredefinedPlanningScenarios(String label, String ddl, String pdl) {
+    /**
+     * 
+     * @param label
+     * @param description
+     * @param ddl
+     * @param pdl
+     */
+    private PredefinedPlanningScenarios(String label, String description, String ddl, String pdl) {
         this.label = label;
         this.ddl = ddl;
         this.pdl = pdl;
+        this.description = description;
     }
 
     /**
-     * s
-     * @param domainFolder
+     * 
      * @return
      */
-    public String getDDLPath(String domainFolder) {
-        return domainFolder + "/" + this.ddl;
-    }    
+    public String getDescription() {
+        return description;
+    }
 
     /**
      * 
-     * @param problemFolder
      * @return
      */
-    public String getPDLPath(String problemFolder) {
-        return problemFolder + "/" + this.pdl;
+    public String getDdl() {
+        return ddl;
+    }
+
+    /**
+     * 
+     * @return
+     */
+    public String getPdl() {
+        return pdl;
     }
 
     /**
@@ -55,7 +70,6 @@ public enum PredefinedPlanningScenarios {
         PredefinedPlanningScenarios scenario = null;
         for (PredefinedPlanningScenarios s : PredefinedPlanningScenarios.values()) {
             if (s.getLabel().equalsIgnoreCase(label.trim())) {
-
                 scenario = s;
                 break;
             }

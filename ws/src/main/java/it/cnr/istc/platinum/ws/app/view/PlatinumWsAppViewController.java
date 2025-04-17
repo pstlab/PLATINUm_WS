@@ -4,12 +4,13 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Arrays;
+import java.util.List;
 
 import org.eclipse.paho.client.mqttv3.MqttException;
 import org.slf4j.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.web.servlet.error.ErrorController;
-import org.springframework.data.mongodb.repository.config.EnableMongoRepositories;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,6 +24,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 
 import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.MqttBrokerService;
 import it.cnr.istc.platinum.ws.app.service.planning.PlannerConfigurationService;
+import it.cnr.istc.platinum.ws.app.service.planning.PredefinedPlanningScenarios;
 import it.cnr.istc.platinum.ws.triffid.DefaultPlanner;
 import it.cnr.istc.pst.platinum.ai.deliberative.Planner;
 import it.cnr.istc.pst.platinum.ai.deliberative.PlannerBuilder;
@@ -32,13 +34,14 @@ import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.ex.NoSolutionFound
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.ex.ProblemInitializationException;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.ex.SynchronizationCycleException;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.plan.SolutionPlan;
+import org.springframework.web.bind.annotation.RequestBody;
+
 
 
 /**
  * View Controller - MVC Pattern
  */
 @Controller
-@EnableMongoRepositories
 public class PlatinumWsAppViewController implements ErrorController {
 
 	private static final Logger logger = LoggerFactory.getLogger(PlatinumWsAppViewController.class);
@@ -65,9 +68,57 @@ public class PlatinumWsAppViewController implements ErrorController {
 	 */
 	@GetMapping("/configure")
 	public String configure(Model model) {
+
+		// get predefined planning scenarios
+		List<PredefinedPlanningScenarios> scenarios = Arrays.asList(PredefinedPlanningScenarios.values());
+		model.addAttribute("scenarios", scenarios);
 		model.addAttribute("page", "configure");
-        return "configure";
+		return "configure";
 	}
+
+	/**
+	 * 
+	 * @param entity
+	 * @return
+	 */
+	@PostMapping("/configure/select")
+	public String selectScenario(@RequestParam("scenarioSelect") String scenarioId, RedirectAttributes redirectAttributes) {
+
+		// get the planning scenario 
+		PredefinedPlanningScenarios scenario = PredefinedPlanningScenarios.find(scenarioId);
+		// check scenario
+		if (scenario != null) { 
+
+			// set domain description
+			Path domPath = Paths.get(this.service.getDomainFolder());
+			Path ddlPath = domPath.resolve(scenario.getDdl());
+			// configure planning serice
+			this.service.setDomainDescriptionFile(ddlPath.toString());
+			logger.info("Set DDL: " + this.service.getDomainDescriptionFile());
+
+
+			// set problem description
+			Path proPath = Paths.get(this.service.getProblemFolder());
+			Path pdlPath = proPath.resolve(scenario.getPdl());
+			// configure planning serice
+			this.service.setProblemDescriptionFile(pdlPath.toString());
+			logger.info("Set PDL: " + this.service.getProblemDescriptionFile());
+
+
+
+			redirectAttributes.addFlashAttribute("message", "Planning scenario \"" + scenario.getLabel() + "\" configured successfully.");
+			redirectAttributes.addFlashAttribute("mReady", "Model ready for planning! Go to the \"Plan\" tab");
+			return "redirect:/configure";
+
+		} else {
+
+
+			redirectAttributes.addFlashAttribute("mError", "No planning scenario configured, please select a valid scenario.");
+			return "redirect:/configure";
+		}
+	
+	}
+	
 
 	/**
 	 * 
@@ -224,6 +275,13 @@ public class PlatinumWsAppViewController implements ErrorController {
                     "Failed to upload file: " + e.getMessage());
         }
 
+		
+		// check if model ready
+		if (this.service.isReady()) {
+			redirectAttributes.addFlashAttribute("mReady", "Model ready for planning! Go to the \"Plan\" tab");
+		}
+
+		// redirect
 		model.addAttribute("page", "configure");
         return "redirect:/configure";
     }
@@ -272,6 +330,13 @@ public class PlatinumWsAppViewController implements ErrorController {
                     "Failed to upload file: " + e.getMessage());
         }
 
+
+		// check if model ready
+		if (this.service.isReady()) {
+			redirectAttributes.addFlashAttribute("mReady", "Model ready for planning! Go to the \"Plan\" tab");
+		}
+
+		// redirect 
 		model.addAttribute("page", "configure");
         return "redirect:/configure";
     }

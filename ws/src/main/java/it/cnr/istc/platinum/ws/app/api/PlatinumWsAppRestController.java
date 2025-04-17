@@ -8,7 +8,6 @@ import java.util.List;
 
 import org.slf4j.*;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.mongodb.repository.config.EnableMongoRepositories;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -25,7 +24,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
  */
 @RestController
 @RequestMapping("/api")
-@EnableMongoRepositories
 public class PlatinumWsAppRestController {
 
     private static final Logger logger = LoggerFactory.getLogger(PlatinumWsAppRestController.class);
