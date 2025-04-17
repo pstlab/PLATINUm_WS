@@ -16,6 +16,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import it.cnr.istc.platinum.ws.app.service.planning.PlannerConfigurationService;
 
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 
@@ -77,6 +79,34 @@ public class PlatinumWsAppRestController {
         String[] files = folder.list();
         if (files == null) return ResponseEntity.ok(Collections.emptyList());
         return ResponseEntity.ok(Arrays.asList(files));
+    }
+
+    /**
+     * 
+     * @param model
+     * @return
+     */
+    @PostMapping("/write/ddl")
+    public ResponseEntity<String> writeModel(@RequestBody String model) {
+
+        // write the received model description
+        logger.info(model);
+        // Save or process the model
+        return ResponseEntity.ok("Model received");
+    }
+
+    /**
+     * 
+     * @param problem
+     * @return
+     */
+    @PostMapping("/write/pdl")
+    public ResponseEntity<String> writeProblem(@RequestBody String problem) {
+
+        // print received problem description
+        logger.info(problem);
+        // Save or process the problem
+        return ResponseEntity.ok("Problem received");
     }
 
 }

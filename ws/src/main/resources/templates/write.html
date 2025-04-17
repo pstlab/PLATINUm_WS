@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+    xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+    layout:decorate="~{layout}">
+<head>
+    <title>Write Planning Model</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.9/codemirror.min.css">
+</head>
+<body>
+
+    <div layout:fragment="content">
+
+        <div class="container p-4 card shadow rounded">
+
+            <div class="p-2">
+                <h4>Timeline-based editor</h4>
+            </div>
+            
+        
+            <div class="row">
+
+                <div class="col p-2">
+                    <p>Write DDL</p>
+
+                    <div id="editorDdl" style="height: 500px;"></div>
+                    <button onclick="saveDdl()" class="mt-2 btn btn-primary">Load DDL</button>
+                </div>
+
+                <div class="col p-2">
+
+                    <p>Write PDL</p>
+
+                    <div id="editorPdl" style="height: 500px;"></div>
+                    <button onclick="savePdl()" class="mt-2 btn btn-primary">Load PDL</button>
+
+                </div>
+
+
+                
+                <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js"></script>
+                <script>
+
+                    let modelEditor, problemEditor;
+
+                    require.config({ paths: { 'vs': 'https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs' } });
+
+                    require(['vs/editor/editor.main'], function () {
+
+                        monaco.languages.register({ id: 'ddl' });
+
+                        monaco.languages.setMonarchTokensProvider('ddl', {
+                            tokenizer: {
+                            root: [
+                                [/\b(DOMAIN|TEMPORAL_MODULE|PAR_TYPE|COMP_TYPE|COMPONENT|FLEXIBLE|SYNCHRONIZE|VALUE|REQUIREMENT|PROBLEM|AT|MEETS|BEFORE|AFTER|DURING|EQUALS|STARTS|ENDS|OVERLAPS|PRODUCTION|CONSUMPTION|INF|ESTA_LIGHT_MAX_CONSUMPTION)\b/, 'keyword'],
+                                [/\b[0-9]+\b/, 'number'],
+                                [/\/\/.*$/, 'comment'],
+                                [/\/\*/, { token: 'comment', next: '@comment' }],
+                                [/[a-zA-Z_][\w\-@]*/, 'identifier'],
+                                [/["][^"]*["]/, 'string'],
+                                [/[{}\[\]();=.,<>]/, 'delimiter'],
+                            ],
+                            comment: [
+                                [/[^\/*]+/, 'comment'],
+                                [/\/\*/, 'comment', '@push'],
+                                ["\\*/", 'comment', '@pop'],
+                                [/[\/*]/, 'comment']
+                            ]
+                            }
+                        }); 
+
+                        modelEditor = monaco.editor.create(document.getElementById('editorDdl'), {
+                            value: localStorage.getItem("modelEditorContent"),
+                            language: 'ddl',
+                            theme: 'vs-dark'
+                        });
+
+                        problemEditor = monaco.editor.create(document.getElementById('editorPdl'), {
+                            value: localStorage.getItem("problemEditorContent"),
+                            language: 'ddl',
+                            theme: 'vs-dark'
+                        }); 
+
+                        // Auto-save on input
+                        modelEditor.onDidChangeModelContent(() => {
+                            localStorage.setItem("modelEditorContent", modelEditor.getValue());
+                        });
+
+                        problemEditor.onDidChangeModelContent(() => {
+                            localStorage.setItem("problemEditorContent", problemEditor.getValue());
+                        });
+
+                    });
+
+                    function saveDdl() {
+                        const content = modelEditor.getValue();
+                        fetch('/api/write/ddl', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain' },
+                        body: content
+                        }).then(res => res.text()).then(msg => alert("DDL submitted\n" + msg));
+                    }
+
+                    function savePdl() {
+                        const content = problemEditor.getValue();
+                        fetch('/api/write/pdl', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain' },
+                        body: content
+                        }).then(res => res.text()).then(msg => alert("PDL submitted\n" + msg));
+                    }
+
+
+                </script>
+
+            </div>
+        </div>
+        
+    </div>
+</body>
+</html>
