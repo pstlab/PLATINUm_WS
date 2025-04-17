@@ -23,7 +23,14 @@
                     <p>Write DDL</p>
 
                     <div id="editorDdl" style="height: 500px;"></div>
-                    <button onclick="saveDdl()" class="mt-2 btn btn-primary">Load DDL</button>
+                    
+                    <div class="row mt-2">
+
+                        <button onclick="saveDdl()" class="col m-2 btn btn-primary">Load DDL</button>
+
+                        <button id="saveDdl" class="col m-2 btn btn-success">Save DDL</button>
+                    </div>
+                    
                 </div>
 
                 <div class="col p-2">
@@ -31,7 +38,12 @@
                     <p>Write PDL</p>
 
                     <div id="editorPdl" style="height: 500px;"></div>
-                    <button onclick="savePdl()" class="mt-2 btn btn-primary">Load PDL</button>
+
+                    <div class="row mt-2">
+                        <button onclick="savePdl()" class="col m-2 btn btn-primary">Load PDL</button>
+
+                        <button id="savePdl" class="col m-2 btn btn-success">Save PDL</button>
+                    </div>
 
                 </div>
 
@@ -109,6 +121,27 @@
                         }).then(res => res.text()).then(msg => alert("PDL submitted\n" + msg));
                     }
 
+
+                    function saveToFile(filename, content) {
+                        const blob = new Blob([content], { type: "text/plain" });
+                        const link = document.createElement("a");
+                        link.href = URL.createObjectURL(blob);
+                        link.download = filename;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                    }
+
+                    // Add event listeners
+                    document.getElementById("saveDdl").addEventListener("click", () => {
+                        const content = modelEditor.getValue();
+                        saveToFile("model.ddl", content);
+                    });
+
+                    document.getElementById("savePdl").addEventListener("click", () => {
+                        const content = problemEditor.getValue();
+                        saveToFile("problem.pdl", content);
+                    });
 
                 </script>
 
