@@ -1,6 +1,7 @@
 package it.cnr.istc.platinum.ws.app.service.planning;
 
 import java.io.IOException;
+import java.util.Date;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -39,7 +40,8 @@ public class PlannerConfigurationService {
 
     private String pdl;                         // path to PDL file
 
-    private SolutionPlan plan;                   // the last planned plan
+    private SolutionPlan plan;                  // the last planned plan
+    private Date time;                          // set plan update time
 
     /**
      * 
@@ -49,6 +51,7 @@ public class PlannerConfigurationService {
         this.ddl = null;
         this.pdl = null;
         this.plan = null;
+        this.time = new Date();         // time now
     }
 
     /**
@@ -128,7 +131,18 @@ public class PlannerConfigurationService {
      * @param plan
      */
     public void setPlan(SolutionPlan plan) {
+        // set the plan
         this.plan = plan;
+        // update time
+        this.time = new Date();
+    }
+
+    /**
+     * 
+     * @return
+     */
+    public Date getTime() {
+        return time;
     }
 
     /**

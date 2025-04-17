@@ -11,7 +11,8 @@ import org.slf4j.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import it.cnr.istc.platinum.ws.app.api.PlatinumWsAppRestController;
+import it.cnr.istc.pst.platinum.ai.framework.microkernel.annotation.lifecycle.PostConstruct;
+import jakarta.annotation.PreDestroy;
 
 
 /**
@@ -20,7 +21,7 @@ import it.cnr.istc.platinum.ws.app.api.PlatinumWsAppRestController;
 @Service
 public class MqttBrokerService {
 
-    private static final Logger logger = LoggerFactory.getLogger(PlatinumWsAppRestController.class);
+    private static final Logger logger = LoggerFactory.getLogger(MqttBrokerService.class);
 
     
     @Value("${service.mqtt.broker.uri}")
@@ -144,7 +145,6 @@ public class MqttBrokerService {
             logger.info("No MQTT connection active");
         }
 
-
     }
 
 
@@ -158,14 +158,21 @@ public class MqttBrokerService {
     public void publish(String topic, String payload) throws MqttPersistenceException, MqttException {
 
         // check client
-        if (this.client != null && this.pFlag.trim().equalsIgnoreCase("yes")) {
+        if (this.client != null) {
 
-            // create mqtt message
-            MqttMessage message = new MqttMessage(payload.getBytes());
-            message.setQos(1);
-            client.publish(topic, message);
-            logger.info("Published to " + topic + ": " + payload);
+            // check if publishing flag is active
+            if (this.pFlag.trim().equalsIgnoreCase("yes")) {
+                // create mqtt message
+                MqttMessage message = new MqttMessage(payload.getBytes());
+                message.setQos(1);
+                client.publish(topic, message);
+                logger.info("Published to " + topic + ": " + payload);
+            } else {
+                logger.debug("Broker publishing is disabled, check application.properties");
+            }
 
+        } else {
+            logger.info("No connection with the broker established");
         }
     }
 }

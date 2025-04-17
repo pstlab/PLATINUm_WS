@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.text.SimpleDateFormat;
 import java.util.Arrays;
 import java.util.List;
 
@@ -143,6 +144,9 @@ public class PlatinumWsAppViewController implements ErrorController {
 				logger.info("Plan found:\n" + jplan);
 				// add attribute
 				model.addAttribute("plannerOutput", jplan);
+				// add last update time properly formatted
+				SimpleDateFormat formatter = new SimpleDateFormat("HH:mm (dd-MM-YYYY)");
+				model.addAttribute("updateTime", formatter.format(this.service.getTime()));
 			} catch (IOException ex) {
 				logger.warn("Unable to parse the solution plan as JSON object " + ex.getMessage());
 				model.addAttribute("plannerOutput", "{}");
@@ -187,7 +191,8 @@ public class PlatinumWsAppViewController implements ErrorController {
 			JsonNode jnode = this.service.plan2json();
 			String jplan = jnode.toPrettyString();
 			logger.debug("Solution plan: \n" + jplan);
-			// establish connection to the broker
+			
+			// connect to the broker
 			this.broker.connect();
 			// publish the plan through the broker
 			this.broker.publish(this.broker.getTopicSynthesis(), jplan);
@@ -203,7 +208,7 @@ public class PlatinumWsAppViewController implements ErrorController {
 		} catch (MqttException ex) {
 			logger.warn("Error publishing plan through MQTT Broker: " + ex.getMessage());
 		} finally {
-			// close broker connection 
+			// close connection with the broker
 			this.broker.disconnect();
 		}
 

@@ -37,13 +37,16 @@
       <!-- Gantt Chart of the plan -->
       <div  id="gantt-container" class="mt-4 mb-3 card shadow"></div>
 
-      <!-- 📝 Planner Output Container -->
-      <div class="container mt-4">
-          <div th:if="${plannerOutput}" class="card shadow p-4">
-              <p class="card-title">Plan in JSON format</p>
-              <pre id="jsonOutput" th:text="${plannerOutput}" class="card-text bg-light p-3 rounded"></pre>
-          </div>
-      </div>
+      <div class="container mt-4 p-4">
+
+
+        <!-- 📝 Planner Output Container -->
+        <div th:if="${plannerOutput}" class="card shadow p-4">
+          <p class="card-title" th:inline="text">Plan in JSON format --- plan generation time [[${updateTime}]]</p>
+          <pre id="jsonOutput" th:text="${plannerOutput}" class="card-text bg-light p-3 rounded"></pre>
+        </div>
+
+      </div>  
 
     </div>
 
