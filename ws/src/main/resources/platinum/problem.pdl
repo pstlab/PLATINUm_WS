@@ -1,15 +1,10 @@
-PROBLEM HOSPITAL_IROS23 (DOMAIN HOSPITAL_IROS23_MAP1)
-{
-	f0 <fact> RobotBase.positions.At(?init) AT [0, 0] [1, +INF] [1, +INF];
-	f1 <fact> RobotMotionController.motions.Still(?loc1) AT [0, 0] [1, +INF] [1, +INF];
-	f2 <fact> RobotSkill.actions.Idle() AT [0, 0] [1, +INF] [1, +INF];
-	
-	
-	g0 <goal> RobotService.goals.DeliverDrug(?room, ?hri, ?user) AT [0, +INF] [1, +INF] [1, +INF];
-	
-	?init = home;
-	?room = room1;
-	?hri = room1_hri;
-	?user = room1_user;
-	
+PROBLEM TRIFFID (DOMAIN RESCUE) {
+
+    f0 <fact> RobotNavigation.position.At(?l0) AT [0, 0][0, +INF][1, +INF];
+
+    g0 <goal> RescueMission.goal.Explore(?a) AT [0, +INF][0, +INF][1, +INF];
+
+
+    ?l0 = home;
+    ?a = area1;
 }
