@@ -7,7 +7,9 @@ public enum PredefinedPlanningScenarios {
 
     SATELLITE("SATELLITE", "Simple scenario taken from the paper (Cialdea et al. ActaInformatica 2016) with the coordination of the science operations of a satellite", "satellite.ddl", "satellite.pdl"),
 
-    HOSPITAL("HOSPITAL", "Scenario entailing a social robot to autonomously carry out socially assistive tasks in a hospital.", "hospital.ddl", "hospital.pdl");
+    HOSPITAL("HOSPITAL", "Scenario entailing a social robot to autonomously carry out socially assistive tasks in a hospital.", "hospital.ddl", "hospital.pdl"),
+    
+    RESCUE("RESCUE", "First very simple scenario of a mobile robot supperting rescue missions.", "rescue.ddl", "rescue.pdl");
 
     private String label;
     private String description;

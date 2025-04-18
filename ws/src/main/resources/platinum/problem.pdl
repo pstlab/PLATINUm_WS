@@ -1,11 +1,10 @@
-PROBLEM ACTA_SATELLITE_Problem (DOMAIN ACTA_SATELLITE) 
-{
-	f0 <fact> PointingMode.pm.Earth() AT [0, 0] [1, +INF] [1, +INF];
-	
-	win1 <fact> Window.channel.Visible() AT [5, 15] [80, 90] [75, 85];
+PROBLEM TRIFFID (DOMAIN RESCUE) {
 
-	g0 <goal> PointingMode.pm.Science() AT [0, +INF] [0, +INF] [0, +INF];
-	g1 <goal> PointingMode.pm.Science() AT [0, +INF] [0, +INF] [0, +INF];
-	
-	g0 BEFORE [0, +INF] g1;
+    f0 <fact> RobotNavigation.position.At(?l0) AT [0, 0][0, +INF][1, +INF];
+
+    g0 <goal> RescueMission.goal.Explore(?a) AT [0, +INF][0, +INF][1, +INF];
+
+
+    ?l0 = home;
+    ?a = area1;
 }

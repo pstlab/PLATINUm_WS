@@ -1,73 +1,85 @@
-DOMAIN ACTA_SATELLITE
-{
-	TEMPORAL_MODULE temporal_module = [0, 100], 100;
-	
-	COMP_TYPE SingletonStateVariable PointingModeType (
-		Earth(), Slewing(), Science(), Comm(), Maintenance()
-	)
-	{
-		VALUE Earth() [1, +INF]
-		MEETS {
-			Slewing();
-			Comm();
-			Maintenance();
-		}
-		
-		VALUE Slewing() [3, 3]
-		MEETS {
-			Earth();
-			Science();
-		}
-		
-		VALUE Science() [5, 5]
-		MEETS {
-			Slewing();
-		}
-		
-		VALUE Comm() [10, 25]
-		MEETS {
-			Earth();
-			Maintenance();
-		}
-		
-		VALUE Maintenance() [1, 12]
-		MEETS {
-			Earth();
-		} 
-	}
-	
+DOMAIN RESCUE { 
 
-	COMP_TYPE SingletonStateVariable GroundStationVisibilityType (Visible(), NotVisible())
-	{
-		VALUE Visible() [1, +INF]
-		MEETS {
-			NotVisible();
-		}
-		
-		VALUE NotVisible() [1, +INF]
-		MEETS {
-			Visible();
-		}
-	}
-	
-	COMPONENT PointingMode {FLEXIBLE pm(primitive)} : PointingModeType;
-	COMPONENT Window {FLEXIBLE channel(primitive)} : GroundStationVisibilityType;
-		
-	SYNCHRONIZE PointingMode.pm
-	{
-		VALUE Science()
-		{
-			cd0 PointingMode.pm.Comm();
-			
-			BEFORE [0, +INF] cd0; 
-		}
-		
-		VALUE Comm()
-		{
-			cd0 <?> Window.channel.Visible();
-			
-			DURING [0, +INF] [0, +INF] cd0;
-		}
+    TEMPORAL_MODULE tm = [0, 20], 100;
 
-	}
+    PAR_TYPE EnumerationParameterType area = {
+        area1, area2, area3
+    };
+
+    PAR_TYPE EnumerationParameterType location = {
+        home, waypoint1, waypoint2, waypoint3, waypoint4
+    };
+
+    PAR_TYPE EnumerationParameterType human = {
+        victim1, victim2
+    };
+
+    PAR_TYPE EnumerationParameterType policy = {
+        exploration, optimized, followme, safety
+    }
+
+    COMP_TYPE SingletonStateVariable RescueMissionType(
+        Idle(), Explore(area), Rescue(human)) {
+
+        VALUE Idle() [1, +INF]
+        MEETS {
+            Explore(?a);
+            Rescue(?h);
+        }
+
+        VALUE Explore(?a) [5, +INF]
+        MEETS {
+            Idle();
+        }
+
+        VALUE Rescue(?h) [10, +INF]
+        MEETS {
+            Idle();
+        }
+    }
+
+    COMP_TYPE SingletonStateVariable RobotNavigationType(
+        At(location),NavigateTo(location, policy)) {
+
+        VALUE At(?l) [1, +INF]
+        MEETS {
+            NavigateTo(?d, ?p);
+            ?d != ?l;
+        }
+
+        VALUE NavigateTo(?d, ?p) [2, +INF]
+        MEETS {
+            At(?l);
+            ?l = ?d;
+        }
+    }
+
+    COMPONENT RescueMission {FLEXIBLE goal(functional)} : RescueMissionType;
+    COMPONENT RobotNavigation {FLEXIBLE position(primitive)} : RobotNavigationType;
+
+    SYNCHRONIZE RescueMission.goal {
+
+        VALUE Explore(?a) {
+
+            d0 RobotNavigation.position.NavigateTo(?w1, ?p1);
+            d1 RobotNavigation.position.NavigateTo(?w2, ?p2);
+            d2 RobotNavigation.position.NavigateTo(?w3, ?p3);
+
+
+            CONTAINS [0, +INF] [0, +INF] d0;
+            CONTAINS [0, +INF] [0, +INF] d1;
+            CONTAINS [0, +INF] [0, +INF] d2;
+
+            ?w1 = waypoint1;
+            ?w2 = waypoint2;
+            ?w3 = waypoint3;
+
+            ?p1 = exploration;
+            ?p2 = exploration;
+            ?p3 = exploration;
+
+            ?a = area1;
+        }
+
+    }
 }
