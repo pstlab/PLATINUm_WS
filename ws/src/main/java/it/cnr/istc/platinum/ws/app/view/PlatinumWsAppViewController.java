@@ -243,7 +243,7 @@ public class PlatinumWsAppViewController implements ErrorController {
 	 * @return
 	 */
 	@PostMapping("/upload/ddl")
-    public String uploadDDL(@RequestParam("file") MultipartFile file,
+    public String uploadDDL(@RequestParam("fileDdl") MultipartFile file,
                                    RedirectAttributes redirectAttributes,
 								   Model model) {
 
@@ -299,7 +299,7 @@ public class PlatinumWsAppViewController implements ErrorController {
 	 * @return
 	 */
 	@PostMapping("/upload/pdl")
-    public String uploadPDL(@RequestParam("file") MultipartFile file,
+    public String uploadPDL(@RequestParam("filePdl") MultipartFile file,
                                    RedirectAttributes redirectAttributes,
 								   Model model) {
 
