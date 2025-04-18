@@ -1,5 +1,6 @@
 DOMAIN RESCUE { 
 
+<<<<<<< HEAD
     TEMPORAL_MODULE tm [0, 100], 100;
 
     EnumerationParameterType area - {
@@ -15,6 +16,23 @@ DOMAIN RESCUE {
     };
 
     EnumerationParameterType policy = {
+=======
+    TEMPORAL_MODULE tm = [0, 20], 100;
+
+    PAR_TYPE EnumerationParameterType area = {
+        area1, area2, area3
+    };
+
+    PAR_TYPE EnumerationParameterType location = {
+        home, waypoint1, waypoint2, waypoint3, waypoint4
+    };
+
+    PAR_TYPE EnumerationParameterType human = {
+        victim1, victim2
+    };
+
+    PAR_TYPE EnumerationParameterType policy = {
+>>>>>>> d0239870c55a5b6842a48af09de90349b0097974
         exploration, optimized, followme, safety
     }
 
@@ -82,4 +100,8 @@ DOMAIN RESCUE {
         }
 
     }
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> d0239870c55a5b6842a48af09de90349b0097974

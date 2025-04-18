@@ -5,6 +5,7 @@
 <head>
     <title>Planner Configuration</title>
     <script>
+
         function updateDescription() {
             const select = document.getElementById('scenarioSelect');
             const selectedOption = select.options[select.selectedIndex];
@@ -13,6 +14,7 @@
             const descriptionBox = document.getElementById('scenarioDescBox');
             descriptionBox.textContent = description || 'No scenario selected.';
         }
+        
     </script>
 </head>
 <body>
@@ -91,9 +93,9 @@
                     <div class="upload-card card p-2">
                         <p>Upload Domain Description File</p>
 
-                        <form th:action="@{/upload/ddl}" method="post" enctype="multipart/form-data">
+                        <form th:action="@{/upload/ddl}" id="uploadDdl" method="post" enctype="multipart/form-data">
                             <div class="mb-3">
-                                <input class="form-control" type="file" id="file" name="file" required>
+                                <input class="form-control" type="file" id="fileDdl" accept=".ddl" name="fileDdl" required>
                             </div>
                             <div class="d-grid">
                                 <button type="submit" class="btn btn-primary">Upload DDL</button>
@@ -107,9 +109,9 @@
                     <div class="upload-card card p-2">
                         <p>Upload Problem Description File</p>
             
-                        <form th:action="@{/upload/pdl}" method="post" enctype="multipart/form-data">
+                        <form th:action="@{/upload/pdl}" id="uploadPdl" method="post" enctype="multipart/form-data">
                             <div class="mb-3">
-                                <input class="form-control" type="file" id="file" name="file" required>
+                                <input class="form-control" type="file" id="filePdl" accept=".pdl" name="filePdl" required>
                             </div>
                             <div class="d-grid">
                                 <button type="submit" class="btn btn-primary">Upload PDL</button>
@@ -122,5 +124,6 @@
 
         </div>
     </div>
+    
 </body>
 </html>
