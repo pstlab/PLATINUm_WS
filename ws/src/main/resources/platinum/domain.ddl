@@ -1,23 +1,6 @@
 DOMAIN RESCUE { 
 
-<<<<<<< HEAD
-    TEMPORAL_MODULE tm [0, 100], 100;
-
-    EnumerationParameterType area - {
-        area1, area2, area3
-    };
-
-    EnumerationParameterType location = {
-        home, waypoint1, waypoint2, waypoint3, waypoint4
-    };
-
-    EnumerationParameterType human = {
-        victim1, victim2
-    };
-
-    EnumerationParameterType policy = {
-=======
-    TEMPORAL_MODULE tm = [0, 20], 100;
+    TEMPORAL_MODULE tm = [0, 100], 100;
 
     PAR_TYPE EnumerationParameterType area = {
         area1, area2, area3
@@ -32,7 +15,6 @@ DOMAIN RESCUE {
     };
 
     PAR_TYPE EnumerationParameterType policy = {
->>>>>>> d0239870c55a5b6842a48af09de90349b0097974
         exploration, optimized, followme, safety
     }
 
@@ -82,26 +64,29 @@ DOMAIN RESCUE {
             d0 RobotNavigation.position.NavigateTo(?w1, ?p1);
             d1 RobotNavigation.position.NavigateTo(?w2, ?p2);
             d2 RobotNavigation.position.NavigateTo(?w3, ?p3);
-
+            d3 RobotNavigation.position.NavigateTo(?w4, ?p4);
+            d4 RobotNavigation.position.At(?home);
 
             CONTAINS [0, +INF] [0, +INF] d0;
             CONTAINS [0, +INF] [0, +INF] d1;
             CONTAINS [0, +INF] [0, +INF] d2;
+            CONTAINS [0, +INF] [0, +INF] d3;
+            d3 MEETS d4;
 
             ?w1 = waypoint1;
             ?w2 = waypoint2;
             ?w3 = waypoint3;
+            ?w4 = home;
+            ?home = home;
 
             ?p1 = exploration;
             ?p2 = exploration;
             ?p3 = exploration;
+            ?p4 = optimized;
 
             ?a = area1;
+
         }
 
     }
-<<<<<<< HEAD
 }
-=======
-}
->>>>>>> d0239870c55a5b6842a48af09de90349b0097974
