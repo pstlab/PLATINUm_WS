@@ -166,7 +166,7 @@ public class MqttBrokerService {
                 MqttMessage message = new MqttMessage(payload.getBytes());
                 message.setQos(1);
                 client.publish(topic, message);
-                logger.info("Published to " + topic + ": " + payload);
+                logger.info("Plan published to \"" + topic + "\"");
             } else {
                 logger.debug("Broker publishing is disabled, check application.properties");
             }

@@ -16,7 +16,7 @@ DOMAIN RESCUE {
 
     PAR_TYPE EnumerationParameterType policy = {
         exploration, optimized, followme, safety
-    }
+    };
 
     COMP_TYPE SingletonStateVariable RescueMissionType(
         Idle(), Explore(area), Rescue(human)) {

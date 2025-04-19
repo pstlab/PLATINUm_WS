@@ -3,6 +3,7 @@ package it.cnr.istc.platinum.ws.app.service.planning;
 import java.io.IOException;
 import java.util.Date;
 
+import org.slf4j.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -11,8 +12,18 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
+import it.cnr.istc.platinum.ws.app.service.planning.ex.PlannerConfigurationError;
+import it.cnr.istc.platinum.ws.app.service.planning.ex.PlannerMarchalingException;
+import it.cnr.istc.platinum.ws.triffid.DefaultPlanner;
+import it.cnr.istc.pst.platinum.ai.deliberative.Planner;
+import it.cnr.istc.pst.platinum.ai.deliberative.PlannerBuilder;
+import it.cnr.istc.pst.platinum.ai.framework.domain.PlanDataBaseBuilder;
+import it.cnr.istc.pst.platinum.ai.framework.domain.component.PlanDataBase;
 import it.cnr.istc.pst.platinum.ai.framework.domain.component.Token;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.ConstraintCategory;
+import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.ex.NoSolutionFoundException;
+import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.ex.ProblemInitializationException;
+import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.ex.SynchronizationCycleException;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.plan.SolutionPlan;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.plan.Timeline;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.relations.Relation;
@@ -23,6 +34,9 @@ import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.relations.Relation
  */
 @Service
 public class PlannerConfigurationService {
+
+    private static final Logger logger = LoggerFactory.getLogger(PlannerConfigurationService.class);
+
 
     @Autowired
     private ObjectMapper mapper;
@@ -128,17 +142,6 @@ public class PlannerConfigurationService {
 
     /**
      * 
-     * @param plan
-     */
-    public void setPlan(SolutionPlan plan) {
-        // set the plan
-        this.plan = plan;
-        // update time
-        this.time = new Date();
-    }
-
-    /**
-     * 
      * @return
      */
     public Date getTime() {
@@ -152,6 +155,53 @@ public class PlannerConfigurationService {
         this.ddl = null;
         this.pdl = null;
         this.plan = null;
+        // update time
+        this.time = new Date();
+    }
+
+    /**
+     * 
+     * @return
+     * @throws NoSolutionFoundException
+     * @throws PlannerConfigurationError
+     * @throws PlannerMarchalingException
+     */
+    public ObjectNode synthesis() throws NoSolutionFoundException, PlannerConfigurationError, PlannerMarchalingException {
+
+        // prepare solution
+        ObjectNode jnode = this.mapper.createObjectNode();
+        // check if ready
+        if (this.isReady()) {
+
+            try {
+
+                // get domain file
+                logger.debug("Create a plan database structure from the current DDL and PDL");
+                PlanDataBase pdb = PlanDataBaseBuilder.createAndSet(this.ddl, this.pdl);
+                logger.debug("Create a default planning instance.");
+			    Planner planner = PlannerBuilder.createAndSet(DefaultPlanner.class, pdb);
+                logger.debug("Start the planning process");
+                
+                // plan and set current solution
+                this.plan = planner.plan();
+                // update time
+                this.time = new Date();
+
+                // set result plan 
+                jnode = this.plan2json();
+                logger.debug("Solution plan found after " + plan.getSolvingTime() + " mseconds\n" + jnode.toPrettyString());
+
+            } catch (SynchronizationCycleException | ProblemInitializationException ex) {
+                logger.error("Unable to create a plan database structure: " + ex.getMessage());
+                throw new PlannerConfigurationError(ex.getMessage());
+            } catch (IOException ex) {
+                logger.warn("Error converting plan to JSON format: " + ex.getMessage());
+                throw new PlannerMarchalingException(ex.getMessage());
+            }
+        }
+
+        // get solution
+        return jnode;
     }
 
     /**

@@ -21,8 +21,8 @@
 
     <div layout:fragment="content">
 
-        <div class="container text-center">
-            <div th:if="${message}" class="alert alert-info alert-dismissible fade show mt-4" role="alert">
+        <div class="row container text-center">
+            <div th:if="${message}" class="alert alert-primary alert-dismissible fade show mt-4" role="alert">
                 <span th:text="${message}"></span>
                 <button type="butscenarioIdon" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
@@ -32,97 +32,106 @@
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
 
-            <div th:if="${mError}" class="alert alert-check alert-dismissible fade show mt-4" role="alert">
+            <div th:if="${mError}" class="alert alert-danger alert-dismissible fade show mt-4" role="alert">
                 <span th:text="${mError}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+
+            <div th:if="${mWarn}" class="alert alert-warning alert-dismissible fade show mt-4" role="alert">
+                <span th:text="${mWarn}"></span>
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
         </div>
 
 
-        <div class="container card shardow rounded shadow rounded-4 p-4 bg-gray-100">
-            
-            <div class="model-selector">
+        <div class="row container">         
+            <div class="card shardow rounded shadow rounded-4 p-4 bg-gray-100">
+                
+                <div class="model-selector">
 
-                <h5 class="mb-3">Configure a predefined planning scenario</h5>
+                    <h5 class="mb-3">Configure a predefined planning scenario</h5>
 
-                <form method="post" action="/configure/select">
+                    <form method="post" action="/configure/select">
 
-                    <div class="row w-full max-w-md">
+                        <div class="row w-full max-w-md">
 
-                        <div class="col p-2">
-                            <select id="scenarioSelect" name="scenarioSelect" class="p-2 rounded border border-gray-300" onchange="updateDescription()">
-                                <option disabled selected value="">-- Choose a scenario --</option>
-                                <th:block th:each="scenario : ${scenarios}">
-                                    <option th:value="${scenario.label}" 
-                                            th:attr="scenarioDescription=${scenario.description}"
-                                            th:text="${scenario.label}"></option>
-                                </th:block>
-                            </select>
-                        </div>
-
-                       
-                        <div class="col p-2">
-                            <!-- Description box -->
-                            <div id="scenarioDescBox" class="p-2 border rounded bg-gray-50 text-gray-700 text-sm italic">
-                                Please select a model to view its description.
+                            <div class="col p-2">
+                                <select id="scenarioSelect" name="scenarioSelect" class="p-2 rounded border border-gray-300" onchange="updateDescription()">
+                                    <option disabled selected value="">-- Choose a scenario --</option>
+                                    <th:block th:each="scenario : ${scenarios}">
+                                        <option th:value="${scenario.label}" 
+                                                th:attr="scenarioDescription=${scenario.description}"
+                                                th:text="${scenario.label}"></option>
+                                    </th:block>
+                                </select>
                             </div>
-                        </div>
 
                         
+                            <div class="col p-2">
+                                <!-- Description box -->
+                                <div id="scenarioDescBox" class="p-2 border rounded bg-gray-50 text-gray-700 text-sm italic">
+                                    Please select a model to view its description.
+                                </div>
+                            </div>
 
+                            
+
+                        </div>
+
+                        <div class="row mt-4 p-4">
+                            <button type="submit" class="btn btn-primary">
+                                Select Scenario
+                            </button>
+                        </div>
+                        
+                    </form>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="row container">
+            <div class="p-4 card shadow mt-4 rounded-4">
+
+                <h5>Configure planning model from file</h5>
+    
+                <div class="row mt-4">
+                    <div class="col">
+                        <div class="upload-card card p-2">
+                            <p>Upload Domain Description File</p>
+    
+                            <form th:action="@{/upload/ddl}" id="uploadDdl" method="post" enctype="multipart/form-data">
+                                <div class="mb-3">
+                                    <input class="form-control" type="file" id="fileDdl" accept=".ddl" name="fileDdl" required>
+                                </div>
+                                <div class="d-grid">
+                                    <button type="submit" class="btn btn-primary">Upload DDL</button>
+                                </div>
+                            </form>
+    
+                        </div>
                     </div>
-
-                    <div class="row mt-4 p-4">
-                        <button type="submit" class="btn btn-primary">
-                            Select Scenario
-                        </button>
+    
+                    <div class="col">
+                        <div class="upload-card card p-2">
+                            <p>Upload Problem Description File</p>
+                
+                            <form th:action="@{/upload/pdl}" id="uploadPdl" method="post" enctype="multipart/form-data">
+                                <div class="mb-3">
+                                    <input class="form-control" type="file" id="filePdl" accept=".pdl" name="filePdl" required>
+                                </div>
+                                <div class="d-grid">
+                                    <button type="submit" class="btn btn-primary">Upload PDL</button>
+                                </div>
+                            </form>
+                        </div>
                     </div>
-                    
-                </form>
-
+    
+                </div>
+    
             </div>
         </div>
         
-
-        <div class="container p-4 card shadow mt-4 rounded-4">
-
-            <h5>Configure planning model from file</h5>
-
-            <div class="row mt-4">
-                <div class="col">
-                    <div class="upload-card card p-2">
-                        <p>Upload Domain Description File</p>
-
-                        <form th:action="@{/upload/ddl}" id="uploadDdl" method="post" enctype="multipart/form-data">
-                            <div class="mb-3">
-                                <input class="form-control" type="file" id="fileDdl" accept=".ddl" name="fileDdl" required>
-                            </div>
-                            <div class="d-grid">
-                                <button type="submit" class="btn btn-primary">Upload DDL</button>
-                            </div>
-                        </form>
-
-                    </div>
-                </div>
-
-                <div class="col">
-                    <div class="upload-card card p-2">
-                        <p>Upload Problem Description File</p>
-            
-                        <form th:action="@{/upload/pdl}" id="uploadPdl" method="post" enctype="multipart/form-data">
-                            <div class="mb-3">
-                                <input class="form-control" type="file" id="filePdl" accept=".pdl" name="filePdl" required>
-                            </div>
-                            <div class="d-grid">
-                                <button type="submit" class="btn btn-primary">Upload PDL</button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-
-            </div>
-
-        </div>
     </div>
     
 </body>
