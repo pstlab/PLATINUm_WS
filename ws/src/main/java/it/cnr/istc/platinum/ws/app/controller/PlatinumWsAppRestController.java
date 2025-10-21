@@ -1,4 +1,4 @@
-package it.cnr.istc.platinum.ws.app.api;
+package it.cnr.istc.platinum.ws.app.controller;
 
 import java.io.File;
 import java.io.IOException;
@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
-import it.cnr.istc.platinum.ws.app.service.planning.PlannerConfigurationService;
+import it.cnr.istc.platinum.ws.app.service.planning.PlanningService;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,7 +31,7 @@ public class PlatinumWsAppRestController {
     private static final Logger logger = LoggerFactory.getLogger(PlatinumWsAppRestController.class);
 
     @Autowired
-	private PlannerConfigurationService service;
+	private PlanningService service;
 
     /**
      * Retrieve the last planned plan if any
@@ -45,7 +45,7 @@ public class PlatinumWsAppRestController {
         // check last planned plan
         if (this.service.getSolutionPlan() != null) {
             // map plan to JSON
-            JsonNode jnode = this.service.plan2json();
+            JsonNode jnode = this.service.getSolutionPlan();
             // set last plan description
             return ResponseEntity.ok(jnode);
         } else {

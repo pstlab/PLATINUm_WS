@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mqtt>
+
+    <goal-topic
+        name="/acting/goal"
+        delegate="com.github.roxanne_rosjava.roxanne_rosjava_taskplanner.platform.RoxanneGoalListener" />
+
+    <!-- wildcard matching any type of token to dispatch -->
+
+    <command component="RobotBase" name="moveto" exclude="*">
+
+        <dispatch-topic
+                name="/acting/dispatch"
+                publisher="com.github.roxanne_rosjava.roxanne_rosjava_taskplanner.platform.RoxanneTokenPublisher" />
+
+        <feedback-topic
+                name="/acting/feedback"
+                delegate="com.github.roxanne_rosjava.roxanne_rosjava_taskplanner.platform.RoxanneFeedbackListener" />
+
+    </command>
+
+</mqtt>

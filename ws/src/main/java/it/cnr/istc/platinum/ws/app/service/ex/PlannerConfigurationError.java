@@ -1,4 +1,4 @@
-package it.cnr.istc.platinum.ws.app.service.planning.ex;
+package it.cnr.istc.platinum.ws.app.service.ex;
 
 /**
  * 

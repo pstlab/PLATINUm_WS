@@ -24,7 +24,7 @@
 
         <form th:action="@{/plan/synthesis}" method="post">
             <button type="submit" class="btn btn-primary"
-                    th:disabled="${!plannerReady}">
+                    th:if="${plannerReady}">
                 Start Planning
             </button>
         </form>

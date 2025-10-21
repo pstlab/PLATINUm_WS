@@ -3,7 +3,7 @@ package it.cnr.istc.platinum.ws.app.service.planning;
 /**
  * 
  */
-public enum PredefinedPlanningScenarios {
+public enum PlanningModelLibrary {
 
     SATELLITE("SATELLITE", "Simple scenario taken from the paper (Cialdea et al. ActaInformatica 2016) with the coordination of the science operations of a satellite", "satellite.ddl", "satellite.pdl"),
 
@@ -23,7 +23,7 @@ public enum PredefinedPlanningScenarios {
      * @param ddl
      * @param pdl
      */
-    private PredefinedPlanningScenarios(String label, String description, String ddl, String pdl) {
+    private PlanningModelLibrary(String label, String description, String ddl, String pdl) {
         this.label = label;
         this.ddl = ddl;
         this.pdl = pdl;
@@ -67,10 +67,10 @@ public enum PredefinedPlanningScenarios {
      * @param label
      * @return
      */
-    public static PredefinedPlanningScenarios find(String label) {
+    public static PlanningModelLibrary find(String label) {
 
-        PredefinedPlanningScenarios scenario = null;
-        for (PredefinedPlanningScenarios s : PredefinedPlanningScenarios.values()) {
+        PlanningModelLibrary scenario = null;
+        for (PlanningModelLibrary s : PlanningModelLibrary.values()) {
             if (s.getLabel().equalsIgnoreCase(label.trim())) {
                 scenario = s;
                 break;

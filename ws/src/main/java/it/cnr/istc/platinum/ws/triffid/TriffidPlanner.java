@@ -7,8 +7,11 @@ import it.cnr.istc.platinum.ws.triffid.strategy.TriffidHeuristicSearchStrategy;
 import it.cnr.istc.pst.platinum.ai.deliberative.Planner;
 import it.cnr.istc.pst.platinum.ai.deliberative.heuristic.HierarchicalFlawSelectionHeuristic;
 import it.cnr.istc.pst.platinum.ai.deliberative.heuristic.RandomFlawSelectionHeuristic;
+import it.cnr.istc.pst.platinum.ai.deliberative.heuristic.ReverseHierarchicalFlawSelectionHeuristic;
 import it.cnr.istc.pst.platinum.ai.deliberative.solver.PseudoControllabilityAwareSolver;
 import it.cnr.istc.pst.platinum.ai.deliberative.strategy.DepthFirstSearchStrategy;
+import it.cnr.istc.pst.platinum.ai.deliberative.strategy.GreedyDepthSearchStrategy;
+import it.cnr.istc.pst.platinum.ai.deliberative.strategy.StandardDeviationMinimizationSearchStrategy;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.annotation.cfg.FrameworkLoggerConfiguration;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.annotation.cfg.deliberative.FlawSelectionHeuristicsConfiguration;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.annotation.cfg.deliberative.PlannerSolverConfiguration;
@@ -29,18 +32,21 @@ import it.cnr.istc.pst.platinum.ai.framework.utils.log.FrameworkLoggingLevel;
 )
 @FlawSelectionHeuristicsConfiguration(
     //heuristics = RandomFlawSelectionHeuristic.class
+    //heuristics = ReverseHierarchicalFlawSelectionHeuristic.class
     heuristics = HierarchicalFlawSelectionHeuristic.class
 )
 @SearchStrategyConfiguration(
     //strategy = TriffidHeuristicSearchStrategy.class
-    strategy = DepthFirstSearchStrategy.class
+    strategy = GreedyDepthSearchStrategy.class
+    //strategy = StandardDeviationMinimizationSearchStrategy.class
+    //strategy = DepthFirstSearchStrategy.class
 )
 @FrameworkLoggerConfiguration(
-    level = FrameworkLoggingLevel.OFF
+    level = FrameworkLoggingLevel.INFO
 )
-public class DefaultPlanner extends Planner {
+public class TriffidPlanner extends Planner {
 
-    protected DefaultPlanner() {
+    protected TriffidPlanner() {
         super();
     }
 }

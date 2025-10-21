@@ -1,4 +1,4 @@
-package it.cnr.istc.platinum.ws.app.view;
+package it.cnr.istc.platinum.ws.app.controller;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -23,11 +23,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
+import it.cnr.istc.platinum.ws.app.service.ex.PlannerConfigurationError;
+import it.cnr.istc.platinum.ws.app.service.ex.PlannerMarchalingException;
 import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.MqttBrokerService;
-import it.cnr.istc.platinum.ws.app.service.planning.PlannerConfigurationService;
-import it.cnr.istc.platinum.ws.app.service.planning.PredefinedPlanningScenarios;
-import it.cnr.istc.platinum.ws.app.service.planning.ex.PlannerConfigurationError;
-import it.cnr.istc.platinum.ws.app.service.planning.ex.PlannerMarchalingException;
+import it.cnr.istc.platinum.ws.app.service.planning.PlanningService;
+import it.cnr.istc.platinum.ws.app.service.planning.PlanningModelLibrary;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.ex.NoSolutionFoundException;
 
 /**
@@ -39,7 +39,7 @@ public class PlatinumWsAppViewController implements ErrorController {
 	private static final Logger logger = LoggerFactory.getLogger(PlatinumWsAppViewController.class);
 
 	@Autowired
-	private PlannerConfigurationService service;
+	private PlanningService service;
 
 	@Autowired
 	private MqttBrokerService broker;
@@ -62,7 +62,7 @@ public class PlatinumWsAppViewController implements ErrorController {
 	public String configure(Model model) {
 
 		// get predefined planning scenarios
-		List<PredefinedPlanningScenarios> scenarios = Arrays.asList(PredefinedPlanningScenarios.values());
+		List<PlanningModelLibrary> scenarios = Arrays.asList(PlanningModelLibrary.values());
 		model.addAttribute("scenarios", scenarios);
 		model.addAttribute("page", "configure");
 		return "configure";
@@ -77,7 +77,7 @@ public class PlatinumWsAppViewController implements ErrorController {
 	public String selectScenario(@RequestParam("scenarioSelect") String scenarioId, RedirectAttributes redirectAttributes) {
 
 		// get the planning scenario 
-		PredefinedPlanningScenarios scenario = PredefinedPlanningScenarios.find(scenarioId);
+		PlanningModelLibrary scenario = PlanningModelLibrary.find(scenarioId);
 		// check scenario
 		if (scenario != null) { 
 
@@ -102,7 +102,6 @@ public class PlatinumWsAppViewController implements ErrorController {
 
 		} else {
 
-
 			redirectAttributes.addFlashAttribute("mError", "No planning scenario configured, please select a valid scenario.");
 			return "redirect:/configure";
 		}
@@ -116,33 +115,25 @@ public class PlatinumWsAppViewController implements ErrorController {
 	 */
 	@GetMapping("/plan")
 	public String plan(Model model) {
+		
+		try {
 
-		// check if the planner has been configured
-		boolean ready = this.service.isReady();
+			// check if the planner has been configured
+			JsonNode jnode = this.service.getSolutionPlan();
+			// format plan object as JSON string
+			String jplan = jnode.toPrettyString();
+			// add attribute
+			model.addAttribute("plannerOutput", jplan);
+			// add last update time properly formatted
+			SimpleDateFormat formatter = new SimpleDateFormat("HH:mm (dd-MM-YYYY)");
+			model.addAttribute("updateTime", formatter.format(this.service.getTime()));
 
-		// check any pending plan
-		if (this.service.getSolutionPlan() != null) {
-			
-			try {
-
-				// map plan object to JSON
-				JsonNode jnode = this.service.plan2json();
-				String jplan = jnode.toPrettyString();
-				// add attribute
-				model.addAttribute("plannerOutput", jplan);
-				// add last update time properly formatted
-				SimpleDateFormat formatter = new SimpleDateFormat("HH:mm (dd-MM-YYYY)");
-				model.addAttribute("updateTime", formatter.format(this.service.getTime()));
-			} catch (IOException ex) {
-				logger.warn("Unable to parse the solution plan as JSON object " + ex.getMessage());
-				model.addAttribute("plannerOutput", "{}");
-			}
-			
-		} else {
+		} catch (IOException ex) {
+			logger.warn("Unable to parse the solution plan as JSON object " + ex.getMessage());
 			model.addAttribute("plannerOutput", "{}");
 		}
-
-		model.addAttribute("plannerReady", ready);
+		
+		model.addAttribute("plannerReady", this.service.isReady());
 		model.addAttribute("page", "plan");
         return "plan";
 	}
@@ -207,8 +198,9 @@ public class PlatinumWsAppViewController implements ErrorController {
 		}
 
 		// set attribute
+		model.addAttribute("plannerReady", this.service.isReady());
 		model.addAttribute("page", "plan");
-        return "redirect:/plan";
+        return "plan";
 	}
 
 	/**
@@ -216,7 +208,12 @@ public class PlatinumWsAppViewController implements ErrorController {
 	 * @return
 	 */
 	@GetMapping("/execute")
-	public String execute(Model model) {
+	public String execute(RedirectAttributes redirectAttributes, Model model) {
+		
+		/**
+		 * TODO - Replace with ACTING
+		 */
+
 		model.addAttribute("page", "execute");
         return "execute";
 	}
@@ -297,7 +294,6 @@ public class PlatinumWsAppViewController implements ErrorController {
     public String uploadPDL(@RequestParam("filePdl") MultipartFile file,
                                    RedirectAttributes redirectAttributes,
 								   Model model) {
-
 
 		// check input file
 		if (file.isEmpty()) {
