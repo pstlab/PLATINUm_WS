@@ -14,5 +14,5 @@ public class PlatinumWsApp {
 	 */
 	public static void main(String[] args) {
 		SpringApplication.run(PlatinumWsApp.class, args);
-	}    
+	}
 }

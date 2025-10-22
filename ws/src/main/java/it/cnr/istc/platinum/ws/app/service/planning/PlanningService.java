@@ -192,7 +192,7 @@ public class PlanningService {
 
                 // set result plan 
                 jnode = ServiceUtils.plan2json(this.mapper, this.plan);
-                logger.info("Solution plan found after " + plan.getSolvingTime() + " mseconds\n" + jnode.toPrettyString());
+                logger.info("Solution plan found after " + plan.getSolvingTime() + " mseconds\n");
 
             } catch (SynchronizationCycleException | ProblemInitializationException ex) {
                 logger.error("Unable to create a plan database structure: " + ex.getMessage());

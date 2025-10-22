@@ -2,8 +2,10 @@ package it.cnr.istc.platinum.ws.app.service.middleware.mqtt.platform;
 
 import java.io.FileInputStream;
 import java.lang.reflect.Constructor;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -19,7 +21,9 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
-import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.MqttBrokerService;
+import org.slf4j.*;
+
+import it.cnr.istc.platinum.ws.app.service.ex.CommandMqttPublisherException;
 import it.cnr.istc.pst.platinum.ai.executive.pdb.ExecutionNode;
 import it.cnr.istc.pst.platinum.control.lang.PlatformCommand;
 import it.cnr.istc.pst.platinum.control.lang.ex.PlatformException;
@@ -30,35 +34,36 @@ import it.cnr.istc.pst.platinum.control.platform.PlatformProxy;
  */
 public class MqttPlatformProxy extends PlatformProxy {
 
-	private MqttBrokerService broker;
+    private static final Logger logger = LoggerFactory.getLogger(MqttPlatformProxy.class);
 
     private Map<String, String> command2dispatchTopic;	                // map platform commands to Mqtt dispatch topics
     private Map<String, MqttCommandPublisher> topic2publisher;	        // map Mqtt topic to publisher
     private Set<String> subscribedTopics;                               // subscribed topics
     private Map<String, Set<String>> component2excluded;                // excluded commands by component
 
+    private List<MqttGoalListener> gListeners;
+    private List<MqttFeedbackListener> fListeners;
 
     /**
      * 
-     * @param broker
      */
-    public MqttPlatformProxy(MqttBrokerService broker) {
-        // set reference to broker (the component actually sending JSON messages)
-        this.broker = broker;
+    public MqttPlatformProxy() {
 
         // initialize data structures
         this.command2dispatchTopic = new HashMap<>();
         this.topic2publisher = new HashMap<>();
         this.subscribedTopics = new HashSet<>();
         this.component2excluded = new HashMap<>();
+
+        gListeners = new ArrayList<>();
+        fListeners = new ArrayList<>();
     }
 
     /**
      * 
      */
     @Override
-    public void initialize(String cfgFile) 
-        throws PlatformException {
+    public void initialize(String cfgFile) throws PlatformException {
         
         // set observation counter
         obsIdCounter.set(0);
@@ -99,7 +104,7 @@ public class MqttPlatformProxy extends PlatformProxy {
 
                     // index topic
                     this.subscribedTopics.add(topicName.getValue().trim().toLowerCase());
-                    System.out.println("... subscribing to topic " + topicName.getValue().trim().toLowerCase() + " ...");
+                    logger.info("... subscribing to topic " + topicName.getValue().trim().toLowerCase() + " ...");
 
                     // create observation listener
                     Class<? extends MqttGoalListener> clazz = (Class<? extends MqttGoalListener>)
@@ -114,12 +119,12 @@ public class MqttPlatformProxy extends PlatformProxy {
                         this, 
                         topicName.getValue().trim());
 
-
-                    // create subscriber
-                    //listener.createSubscriber(topicName.getValue().trim(), this.broker);
+                    // start listener
+                    listener.start();
+                    // add goal listener to the list
+                    gListeners.add(listener);
                 }
             }
-
 
             // get platform commands
             expression = xp.compile("//command");
@@ -133,7 +138,7 @@ public class MqttPlatformProxy extends PlatformProxy {
                 Attr cmdName = (Attr) cmd.getAttributes().getNamedItem("name");
                 Attr compName = (Attr) cmd.getAttributes().getNamedItem("component");
                 Attr exclude = (Attr) cmd.getAttributes().getNamedItem("exclude");
-                System.out.println("... parsing cmd: " + compName.getValue() + "." + cmdName.getValue() + " <<");
+                logger.info("... parsing cmd: " + compName.getValue() + "." + cmdName.getValue() + " <<");
 
                 // check if attribute "exclude" has been set
                 if (exclude != null) {
@@ -184,12 +189,9 @@ public class MqttPlatformProxy extends PlatformProxy {
                         this,
                         dispatchTopicName.getValue().trim());
 
-                    // create publisher
-                    //publisher.createPublisher(dispatchTopicName.getValue().trim(), this.broker);
-
                     // index publisher by topic
                     this.topic2publisher.put(dispatchTopicName.getValue().trim().toLowerCase(), publisher);
-                    System.out.println("... creating publisher to topic " + dispatchTopicName.getValue().trim().toLowerCase() + " ...");
+                    logger.info("... creating publisher to topic " + dispatchTopicName.getValue().trim().toLowerCase() + " ...");
                 }
 
                 // get command feedback topic info
@@ -209,7 +211,7 @@ public class MqttPlatformProxy extends PlatformProxy {
                     if (!this.subscribedTopics.contains(feedbackTopicName.getValue().trim().toLowerCase())) {
                         // index topic
                         this.subscribedTopics.add(feedbackTopicName.getValue().trim().toLowerCase());
-                        System.out.println("... subscribing to topic " + feedbackTopicName.getValue().trim().toLowerCase() + " ...");
+                        logger.info("... subscribing to topic " + feedbackTopicName.getValue().trim().toLowerCase() + " ...");
 
                         // create feedback listener
                         Class<? extends MqttFeedbackListener> clazz = (Class<? extends MqttFeedbackListener>)
@@ -225,8 +227,10 @@ public class MqttPlatformProxy extends PlatformProxy {
                             this,
                             feedbackTopicName.getValue().trim());
 
-                        // create subscriber
-                        //listener.createSubscriber(feedbackTopicName.getValue().trim(), this.broker);
+                        // start listener
+                        listener.start();
+                        // add listeners to the list
+                        this.fListeners.add(listener);
                     }
                 }
             }
@@ -236,32 +240,214 @@ public class MqttPlatformProxy extends PlatformProxy {
         }
     }
 
-
+    /**
+     * The default behavior is to dispatch any node associated with the tokens
+     * of primitive state variables.
+     *
+     * Check the platform configuration file with the dispatching and feedback specifications
+     * 
+     */
     @Override
-    public PlatformCommand executeNode(ExecutionNode arg0) throws PlatformException {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'executeNode'");
+    public boolean isPlatformCommand(ExecutionNode node) {
+
+        // set dispatch flag
+        boolean toDispatch = false;
+        // check token name
+        String cmdName = extractCommandName(node);
+        // check component name
+        String compName = node.getComponent();
+
+        // check if excluded
+        boolean excluded = this.component2excluded.containsKey(compName.trim().toLowerCase()) &&
+                this.component2excluded.get(compName.trim().toLowerCase()).contains(cmdName.trim().toLowerCase());
+
+        // check excluded flag
+        if (!excluded) {
+
+            // check if there is a specific dispatching topic for this node
+            toDispatch = this.command2dispatchTopic.containsKey(compName.trim().toLowerCase() + "." + cmdName.trim().toLowerCase());
+
+            // check if there is a default dispatching command for the component
+            if (!toDispatch) {
+                // check component default dispatching command
+                toDispatch = this.command2dispatchTopic.containsKey(compName.trim().toLowerCase() + ".*");
+            }
+
+            // check if there is a default dispatching command
+            if (!toDispatch) {
+                // check default
+                toDispatch = this.command2dispatchTopic.containsKey("*.*");
+            }
+        }
+
+        // get flag
+        return toDispatch;
     }
 
-    
-
+    /**
+     * 
+     */
     @Override
-    public boolean isPlatformCommand(ExecutionNode arg0) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'isPlatformCommand'");
+    public PlatformCommand executeNode(ExecutionNode node) throws PlatformException {
+
+        // get command id
+        int id = cmdIdCounter.getAndIncrement();
+        // extract command information
+        String cmdName = extractCommandName(node);
+        String compName = node.getComponent();
+        // extract command parameters
+        String[] cmdParams = extractCommandParameters(node);
+
+        //  create platform command
+        PlatformCommand cmd = new PlatformCommand(
+                id,
+                cmdName,
+                cmdParams,
+                node,
+                1);
+
+        // get dispatcher topic
+        String topic = this.command2dispatchTopic.get(
+                compName.trim().toLowerCase() + "." + cmdName.trim().toLowerCase());
+
+        // check default dispatching topic of the component
+        if (topic == null) {
+            // get default dispatching topic of the component (if any)
+            topic = this.command2dispatchTopic.get(
+                    compName.trim().toLowerCase() + ".*");
+        }
+
+        // check default dispatching topic
+        if (topic == null) {
+            // get default dispatching topic
+            topic = this.command2dispatchTopic.get("*.*");
+        }
+
+        try {
+
+            // get message publisher
+            MqttCommandPublisher publisher = this.topic2publisher.get(topic);
+            // publish message
+            publisher.publish(cmd);
+            // add command to dispatched index
+            this.dispatchedIndex.put(cmd.getId(), cmd);
+
+        } catch (CommandMqttPublisherException ex) {
+            // throw platform exception
+            throw new PlatformException(ex.getMessage());
+        }
+
+        // get dispatched command
+        return cmd;
     }
 
+    /**
+     * 
+     */
     @Override
-    public PlatformCommand startNode(ExecutionNode arg0) throws PlatformException {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'startNode'");
+    public PlatformCommand startNode(ExecutionNode node) throws PlatformException {
+
+        // get command id
+        int id = cmdIdCounter.getAndIncrement();
+        // extract command information
+        String cmdName = extractCommandName(node);
+        String compName = node.getComponent();
+        // extract command parameters
+        String[] cmdParams = extractCommandParameters(node);
+
+        //  create platform command
+        PlatformCommand cmd = new PlatformCommand(
+                id,
+                cmdName,
+                cmdParams,
+                node,
+                1);
+
+        // get dispatcher topic
+        String topic = this.command2dispatchTopic.get(
+                compName.trim().toLowerCase() + "." + cmdName.trim().toLowerCase());
+
+        // check default dispatching topic of the component
+        if (topic == null) {
+            // get default dispatching topic of the component (if any)
+            topic = this.command2dispatchTopic.get(
+                    compName.trim().toLowerCase() + ".*");
+        }
+
+        // check default dispatching topic
+        if (topic == null) {
+            // get default dispatching topic
+            topic = this.command2dispatchTopic.get("*.*");
+        }
+
+
+        try {
+
+            // get message publisher
+            MqttCommandPublisher publisher = this.topic2publisher.get(topic);
+            // publish message
+            publisher.publish(cmd);
+            // add command to dispatched index
+            this.dispatchedIndex.put(cmd.getId(), cmd);
+
+        } catch (CommandMqttPublisherException ex) {
+            throw new PlatformException(ex.getMessage());
+        }
+
+        // get dispatched command
+        return cmd;
     }
 
+    /**
+     * 
+     */
     @Override
-    public void stopNode(ExecutionNode arg0) throws PlatformException {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'stopNode'");
+    public void stopNode(ExecutionNode node) throws PlatformException {
+
+        // get command id
+        int id = cmdIdCounter.getAndIncrement();
+        // extract command information
+        String cmdName = extractCommandName(node);
+        String compName = node.getComponent();
+        // extract command parameters
+        String[] cmdParams = extractCommandParameters(node);
+
+        //  create platform command
+        PlatformCommand cmd = new PlatformCommand(
+                id,
+                cmdName,
+                cmdParams,
+                node,
+                0);
+
+        // get dispatcher topic
+        String topic = this.command2dispatchTopic.get(
+                compName.trim().toLowerCase() + "." + cmdName.trim().toLowerCase());
+
+        // check default dispatching topic of the component
+        if (topic == null) {
+            // get default dispatching topic of the component (if any)
+            topic = this.command2dispatchTopic.get(
+                    compName.trim().toLowerCase() + ".*");
+        }
+
+        // check default dispatching topic
+        if (topic == null) {
+            // get default dispatching topic
+            topic = this.command2dispatchTopic.get("*.*");
+        }
+
+        try {
+
+            // get message publisher
+            MqttCommandPublisher publisher = this.topic2publisher.get(topic);
+            // publish message
+            publisher.publish(cmd);
+            // add command to dispatched index
+            this.dispatchedIndex.put(cmd.getId(), cmd);
+
+        } catch (CommandMqttPublisherException ex) {
+            throw new PlatformException(ex.getMessage());
+        }
     }
-
-
 }
