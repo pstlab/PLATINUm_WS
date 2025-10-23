@@ -28,32 +28,11 @@ public class ActingService {
 
     private GoalOrientedActingAgent agent;
 
-
     /**
      * 
      */
     protected ActingService() {
         super();
-    }
-
-
-    /**
-     * 
-     * @return
-     */
-    public ActingAgentStatus getAgentStatus() {
-        return this.agent.getStatus();
-    }
-
-    /**
-     * 
-     */
-    public void initialize() {
-
-        logger.info("Instantiate agent on the default ocnfiguration file");
-        // create agent instance
-        this.agent = new GoalOrientedActingAgent(this.cfgFilePath);
-        logger.info("agent instantiated and in " + this.agent.getStatus() + " state");
     }
 
     /**
@@ -63,14 +42,30 @@ public class ActingService {
      */
     public void start() throws InterruptedException, PlannerConfigurationError {
 
+        // check if an instance has been created
+        if (this.agent == null) {
+            // create instance
+            logger.info("Instantiate agent on the default ocnfiguration file");
+            // create agent instance
+            this.agent = new GoalOrientedActingAgent(this.cfgFilePath);
+        }
+
         try {
-            
-            logger.info("Start goal oriented acting agent");
-            // start agent process
-            this.agent.start();
-            // setup agent
-            this.agent.initialize();
-            logger.info("Agent started and ready to receive task requets ");
+
+            // check if start is really necessary 
+            if (this.agent.getStatus().equals(ActingAgentStatus.OFFLINE)) {
+
+                logger.info("Start goal oriented agent on the current acting context (blocking call)");
+                // start agent process - blocking call
+                this.agent.start();
+                // setup agent - blocking call
+                this.agent.initialize();
+                logger.info("Agent started and ready to receive task requets ");
+
+            } else {
+
+                logger.debug("Agent currently running and already initialized");
+            }
 
         } catch (PlatformException | SynchronizationCycleException ex) {
             logger.error("Error while starting the agent... clear agent and throw exception");

@@ -45,7 +45,7 @@ public class MqttGoalListener {
                 while (running) {
                     try {
 
-                        logger.info("Feedback listener running on topic " + topic);
+                        logger.info("Goal listener running on topic " + topic);
 
                         // TODO wait for a feedback through the broker
 

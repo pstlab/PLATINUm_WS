@@ -181,8 +181,8 @@ public class PlanningService {
                 logger.debug("Create a plan database structure from the current DDL and PDL");
                 PlanDataBase pdb = PlanDataBaseBuilder.createAndSet(this.ddl, this.pdl);
                 logger.debug("Create a default planning instance.");
-                // use default planner configuration of PLATINUm
-			    Planner planner = PlannerBuilder.createAndSet(Planner.class, pdb);
+                // use default application planner
+			    Planner planner = PlannerBuilder.createAndSet(ApplicationPlanner.class, pdb);
                 logger.debug("Start the planning process");
                 
                 // plan and set current solution

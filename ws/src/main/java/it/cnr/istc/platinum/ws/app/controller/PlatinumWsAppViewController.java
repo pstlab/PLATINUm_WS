@@ -27,7 +27,9 @@ import it.cnr.istc.platinum.ws.app.service.ex.PlannerConfigurationError;
 import it.cnr.istc.platinum.ws.app.service.ex.PlannerMarchalingException;
 import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.MqttBrokerService;
 import it.cnr.istc.platinum.ws.app.service.planning.PlanningService;
+import it.cnr.istc.platinum.ws.app.service.planning.ActingService;
 import it.cnr.istc.platinum.ws.app.service.planning.PlanningModelLibrary;
+import it.cnr.istc.pst.platinum.ai.framework.microkernel.annotation.lifecycle.PostConstruct;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.ex.NoSolutionFoundException;
 
 /**
@@ -39,7 +41,10 @@ public class PlatinumWsAppViewController implements ErrorController {
 	private static final Logger logger = LoggerFactory.getLogger(PlatinumWsAppViewController.class);
 
 	@Autowired
-	private PlanningService service;
+	private PlanningService planning;
+
+	@Autowired
+	private ActingService acting;
 
 	@Autowired
 	private MqttBrokerService broker;
@@ -82,19 +87,19 @@ public class PlatinumWsAppViewController implements ErrorController {
 		if (scenario != null) { 
 
 			// set domain description
-			Path domPath = Paths.get(this.service.getDomainFolder());
+			Path domPath = Paths.get(this.planning.getDomainFolder());
 			Path ddlPath = domPath.resolve(scenario.getDdl());
 			// configure planning serice
-			this.service.setDomainDescriptionFile(ddlPath.toString());
-			logger.info("Set DDL: " + this.service.getDomainDescriptionFile());
+			this.planning.setDomainDescriptionFile(ddlPath.toString());
+			logger.info("Set DDL: " + this.planning.getDomainDescriptionFile());
 
 
 			// set problem description
-			Path proPath = Paths.get(this.service.getProblemFolder());
+			Path proPath = Paths.get(this.planning.getProblemFolder());
 			Path pdlPath = proPath.resolve(scenario.getPdl());
 			// configure planning serice
-			this.service.setProblemDescriptionFile(pdlPath.toString());
-			logger.info("Set PDL: " + this.service.getProblemDescriptionFile());
+			this.planning.setProblemDescriptionFile(pdlPath.toString());
+			logger.info("Set PDL: " + this.planning.getProblemDescriptionFile());
 
 			redirectAttributes.addFlashAttribute("message", "Planning scenario \"" + scenario.getLabel() + "\" configured successfully.");
 			redirectAttributes.addFlashAttribute("mReady", "Model ready for planning! Go to the \"Plan\" tab");
@@ -119,21 +124,21 @@ public class PlatinumWsAppViewController implements ErrorController {
 		try {
 
 			// check if the planner has been configured
-			JsonNode jnode = this.service.getSolutionPlan();
+			JsonNode jnode = this.planning.getSolutionPlan();
 			// format plan object as JSON string
 			String jplan = jnode.toPrettyString();
 			// add attribute
 			model.addAttribute("plannerOutput", jplan);
 			// add last update time properly formatted
 			SimpleDateFormat formatter = new SimpleDateFormat("HH:mm (dd-MM-YYYY)");
-			model.addAttribute("updateTime", formatter.format(this.service.getTime()));
+			model.addAttribute("updateTime", formatter.format(this.planning.getTime()));
 
 		} catch (IOException ex) {
 			logger.warn("Unable to parse the solution plan as JSON object " + ex.getMessage());
 			model.addAttribute("plannerOutput", "{}");
 		}
 		
-		model.addAttribute("plannerReady", this.service.isReady());
+		model.addAttribute("plannerReady", this.planning.isReady());
 		model.addAttribute("page", "plan");
         return "plan";
 	}
@@ -149,7 +154,7 @@ public class PlatinumWsAppViewController implements ErrorController {
 		try {
 
 			// synthesize a valid plan
-			JsonNode jplan = this.service.synthesis();
+			JsonNode jplan = this.planning.synthesis();
 			// log plan found
 			logger.debug("Plan found:\n" + jplan);
 			try {
@@ -198,7 +203,7 @@ public class PlatinumWsAppViewController implements ErrorController {
 		}
 
 		// set attribute
-		model.addAttribute("plannerReady", this.service.isReady());
+		model.addAttribute("plannerReady", this.planning.isReady());
 		model.addAttribute("page", "plan");
         return "plan";
 	}
@@ -210,6 +215,13 @@ public class PlatinumWsAppViewController implements ErrorController {
 	@GetMapping("/execute")
 	public String execute(RedirectAttributes redirectAttributes, Model model) {
 		
+		try {
+			// start agent
+			this.acting.start();
+		} catch(Exception ex) {
+			logger.warn(ex.getMessage());
+		}
+
 		/**
 		 * TODO - Replace with ACTING
 		 */
@@ -251,7 +263,7 @@ public class PlatinumWsAppViewController implements ErrorController {
 		try {
 
             // Create the folder if it doesn't exist
-            Path uploadPath = Paths.get(this.service.getPlannerHomeFolder());
+            Path uploadPath = Paths.get(this.planning.getPlannerHomeFolder());
             if (!Files.exists(uploadPath)) {
                 Files.createDirectories(uploadPath);
             }
@@ -260,8 +272,8 @@ public class PlatinumWsAppViewController implements ErrorController {
             Path filePath = uploadPath.resolve("domain.ddl");
             file.transferTo(filePath.toFile());
 			// set domain file 
-			this.service.setDomainDescriptionFile(filePath.toString());
-			logger.info("Set DDL: " + this.service.getDomainDescriptionFile());
+			this.planning.setDomainDescriptionFile(filePath.toString());
+			logger.info("Set DDL: " + this.planning.getDomainDescriptionFile());
 
             redirectAttributes.addFlashAttribute("message",
                     "Domain Description successfully uploaded '" + file.getName() + "' to " + filePath);
@@ -274,7 +286,7 @@ public class PlatinumWsAppViewController implements ErrorController {
 
 		
 		// check if model ready
-		if (this.service.isReady()) {
+		if (this.planning.isReady()) {
 			redirectAttributes.addFlashAttribute("mReady", "Model ready for planning! Go to the \"Plan\" tab");
 		}
 
@@ -305,7 +317,7 @@ public class PlatinumWsAppViewController implements ErrorController {
 		try {
 
             // Create the folder if it doesn't exist
-            Path uploadPath = Paths.get(this.service.getPlannerHomeFolder());
+            Path uploadPath = Paths.get(this.planning.getPlannerHomeFolder());
             if (!Files.exists(uploadPath)) {
                 Files.createDirectories(uploadPath);
             }
@@ -314,8 +326,8 @@ public class PlatinumWsAppViewController implements ErrorController {
             Path filePath = uploadPath.resolve("problem.pdl");
             file.transferTo(filePath.toFile());
 			// set domain file 
-			this.service.setProblemDescriptionFile(filePath.toString());
-			logger.info("Set PDL: " + this.service.getDomainDescriptionFile());
+			this.planning.setProblemDescriptionFile(filePath.toString());
+			logger.info("Set PDL: " + this.planning.getDomainDescriptionFile());
 
             redirectAttributes.addFlashAttribute("message",
                     "Propblem description successfully uploaded to " + filePath);
@@ -328,7 +340,7 @@ public class PlatinumWsAppViewController implements ErrorController {
 
 
 		// check if model ready
-		if (this.service.isReady()) {
+		if (this.planning.isReady()) {
 			redirectAttributes.addFlashAttribute("mReady", "Model ready for planning! Go to the \"Plan\" tab");
 		}
 
