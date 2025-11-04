@@ -1,7 +1,5 @@
 package it.cnr.istc.platinum.ws.app.service.middleware.mqtt.platform;
 
-import org.springframework.beans.factory.annotation.Autowired;
-
 import org.slf4j.*;
 import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.MqttBrokerService;
 
@@ -11,11 +9,9 @@ import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.MqttBrokerService;
 public class MqttFeedbackListener {
 
     private static final Logger logger = LoggerFactory.getLogger(MqttFeedbackListener.class);
-
-    @Autowired
-	private MqttBrokerService broker;
-
+    
     private MqttPlatformProxy proxy;        // reference to the platform proxy
+    private MqttBrokerService broker;
     private String topic;                   // topic to listen
 
     private Thread process;
@@ -23,12 +19,15 @@ public class MqttFeedbackListener {
     /**
      * 
      * @param proxy
+     * @param broker
      * @param topic
      */
-    protected MqttFeedbackListener(MqttPlatformProxy proxy, String topic) {
+    protected MqttFeedbackListener(MqttPlatformProxy proxy, MqttBrokerService broker, String topic) {
 
         // set reference to proxy
         this.proxy = proxy;
+        // set reference to broker
+        this.broker = broker;
         // set topic 
         this.topic = topic;
         // initialize process
@@ -54,6 +53,8 @@ public class MqttFeedbackListener {
                         // unmarshal feedback from JSON to feedback object
 
                         Thread.sleep(10000);
+
+                        
                     } catch (InterruptedException ex) {
                         running = false;
                     }

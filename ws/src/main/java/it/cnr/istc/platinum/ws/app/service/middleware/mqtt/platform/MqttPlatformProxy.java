@@ -22,9 +22,11 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
 import org.slf4j.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import it.cnr.istc.platinum.ws.app.service.ex.CommandMqttPublisherException;
+import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.MqttBrokerService;
 import it.cnr.istc.pst.platinum.ai.executive.pdb.ExecutionNode;
 import it.cnr.istc.pst.platinum.control.lang.PlatformCommand;
 import it.cnr.istc.pst.platinum.control.lang.ex.PlatformException;
@@ -37,6 +39,9 @@ import it.cnr.istc.pst.platinum.control.platform.PlatformProxy;
 public class MqttPlatformProxy extends PlatformProxy {
 
     private static final Logger logger = LoggerFactory.getLogger(MqttPlatformProxy.class);
+
+    @Autowired
+	private MqttBrokerService broker;                                   // the broker encapsulating the middleware
 
     private Map<String, String> command2dispatchTopic;	                // map platform commands to Mqtt dispatch topics
     private Map<String, MqttCommandPublisher> topic2publisher;	        // map Mqtt topic to publisher
@@ -112,13 +117,17 @@ public class MqttPlatformProxy extends PlatformProxy {
                     Class<? extends MqttGoalListener> clazz = (Class<? extends MqttGoalListener>)
                             Class.forName(delegateClass.getValue().trim());
                     Constructor<? extends MqttGoalListener> c =
-                            clazz.getDeclaredConstructor(MqttPlatformProxy.class, String.class);
+                            clazz.getDeclaredConstructor(
+                                MqttPlatformProxy.class, 
+                                MqttBrokerService.class, 
+                                String.class);
 
                     // set visibility of constructor
                     c.setAccessible(true);
                     // create instance
                     MqttGoalListener listener = c.newInstance(
                         this, 
+                        this.broker,
                         topicName.getValue().trim());
 
                     // start listener
@@ -182,13 +191,15 @@ public class MqttPlatformProxy extends PlatformProxy {
                     Class<? extends MqttCommandPublisher> clazz = (Class<? extends MqttCommandPublisher>)
                             Class.forName(publisherClass.getValue().trim());
                     Constructor<? extends MqttCommandPublisher> c =
-                            clazz.getDeclaredConstructor(MqttPlatformProxy.class, String.class);
+                            clazz.getDeclaredConstructor(
+                                MqttBrokerService.class, 
+                                String.class);
                     
                             // set constructor visibility
                     c.setAccessible(true);
                     // create instance
                     MqttCommandPublisher publisher = c.newInstance(
-                        this,
+                        this.broker,
                         dispatchTopicName.getValue().trim());
 
                     // index publisher by topic
@@ -220,6 +231,7 @@ public class MqttPlatformProxy extends PlatformProxy {
                                 Class.forName(delegateClass.getValue().trim());
                         Constructor<? extends MqttFeedbackListener> c =
                                 clazz.getDeclaredConstructor(MqttPlatformProxy.class, 
+                                MqttBrokerService.class, 
                                 String.class);
 
                         // set constructor visible
@@ -227,6 +239,7 @@ public class MqttPlatformProxy extends PlatformProxy {
                         // create instance
                         MqttFeedbackListener listener = c.newInstance(
                             this,
+                            this.broker,
                             feedbackTopicName.getValue().trim());
 
                         // start listener

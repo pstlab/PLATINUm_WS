@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import com.fasterxml.jackson.databind.JsonNode;
 
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.plan.SolutionPlan;
+import it.cnr.istc.pst.platinum.control.lang.PlatformCommand;
 
 
 /**
@@ -163,43 +164,6 @@ public class MqttBrokerService {
 
     }
 
-
-    /**
-     * 
-     * @param topic
-     * @param payload
-     * @throws MqttException
-     */
-    private void publish(String topic, String payload) throws MqttException {
-
-        // check client connection
-        if (this.client == null) {
-            // establish a connection 
-            this.connect();
-        }
-
-        try {
-
-            // check if publishing flag is active
-            if (this.pFlag.trim().equalsIgnoreCase("yes")) {
-                // create mqtt message
-                MqttMessage message = new MqttMessage(payload.getBytes());
-                message.setQos(1);
-                client.publish(topic, message);
-                logger.info("Plan published to \"" + topic + "\"");
-
-            } else {
-                logger.debug("Broker publishing is disabled, check application.properties");
-            }
-        }
-        finally {
-
-            // disconnect after publishing
-            this.disconnect();
-        }
-
-    }
-
     /**
      * 
      * @param topic
@@ -242,6 +206,50 @@ public class MqttBrokerService {
             // disconnect after publishing
             this.disconnect();
         }
+    }
 
+
+    /**
+     * 
+     * @param topic
+     * @param cmd
+     * @throws IOException
+     * @throws MqttException
+     */
+    public void publish(String topic, PlatformCommand cmd) throws IOException, MqttException {
+
+        // check client connection
+        if (this.client == null) {
+            // establish a connection 
+            this.connect();
+        }
+
+        try {
+
+            // check if publishing flag is active
+            if (this.pFlag.trim().equalsIgnoreCase("yes")) {
+
+                // map the plan structure to a JSON structure
+                JsonNode node = this.planMapper.cmd2json(cmd);
+                // create a pretty formatted JSON string
+                String payload = node.toPrettyString();
+
+                // create mqtt message with paylod
+                MqttMessage message = new MqttMessage(payload.getBytes());
+                message.setQos(1);
+                client.publish(topic, message);
+                logger.info("Platform command published to \"" + topic + "\"");
+            
+
+            } else {
+                logger.debug("Broker publishing is disabled, check application.properties");
+            }
+
+        }
+        finally {
+
+            // disconnect after publishing
+            this.disconnect();
+        }
     }
 }

@@ -5,15 +5,18 @@ import java.io.IOException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
+import it.cnr.istc.pst.platinum.ai.executive.pdb.ExecutionNode;
 import it.cnr.istc.pst.platinum.ai.framework.domain.component.Token;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.ConstraintCategory;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.plan.SolutionPlan;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.plan.Timeline;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.relations.Relation;
+import it.cnr.istc.pst.platinum.control.lang.PlatformCommand;
 
 /**
  * 
@@ -128,6 +131,103 @@ public class JsonMappingService {
         // set relations to root node
         jnode.set("relations", relations);
 
+
+        // get the node
+        return jnode;
+    }
+
+    /**
+     * 
+     * @param cmd
+     * @return
+     */
+    public JsonNode cmd2json(PlatformCommand cmd) {
+
+        // prepare empty JSON node with an empty object
+        ObjectNode jnode = this.mapper.createObjectNode();
+        // create the root node of the json object
+        jnode = this.mapper.createObjectNode();
+
+        // convert command token to JSON structure
+        JsonNode jToken = this.cmd2json(cmd);
+
+        // set ID
+        jnode.put("tokenId", cmd.getId());
+        jnode.put("commandType", cmd.getCommandType());
+        jnode.set("token", jToken);
+
+        // add a description of next tokens to be dispatched
+        ArrayNode next = this.mapper.createArrayNode();
+        // check next token(s)
+        ExecutionNode nNode = cmd.getNode().getNext();
+        // iterate over the next 3 tokens to be dispatched 
+        while (nNode != null && next.size() < 3) {
+
+            // convert next command token to JSON structure
+            JsonNode jNext = this.token2json(nNode);
+            // add JSON to the next tokens
+            next.add(jNext);
+            // update next node
+            nNode = nNode.getNext();
+        }
+
+        // set the computed list of next tokens to be dispatched
+        jnode.set("next", next);
+        // get the node
+        return jnode;
+    }
+
+
+    /**
+     * 
+     * @param node
+     * @return
+     */
+    public JsonNode token2json(ExecutionNode node) {
+
+        // prepare empty JSON node with an empty object
+        ObjectNode jnode = this.mapper.createObjectNode();
+        // create the root node of the json object
+        jnode = this.mapper.createObjectNode();
+
+        // set token data into the JSON structure
+        jnode.put("id", node.getId());
+        jnode.put("component", node.getComponent());
+
+        // get the signature 
+        String gSignature = node.getPredicate().getGroundSignature();
+        // get pieces
+        String[] splits = gSignature.split("-");
+
+        // set predicate
+        jnode.put("predicate", splits[0]);
+        // set parameteres as list
+        ArrayNode params = this.mapper.createArrayNode();
+        // add parameters to the array
+        for (int i = 1; i < splits.length; i++) {
+            params.add(splits[i]);
+        }
+
+        // set parameters
+        jnode.set("parameters", params);
+
+        // set start time interval
+        ArrayNode start = this.mapper.createArrayNode();
+        start.add(node.getStart()[0]);
+        start.add(node.getStart()[1]);
+        jnode.set("start", start);
+
+        // set end time interval
+        ArrayNode end = this.mapper.createArrayNode();
+        end.add(node.getEnd()[0]);
+        end.add(node.getEnd()[1]);
+        jnode.set("end", end);
+
+        // set duration interval
+        ArrayNode dur = this.mapper.createArrayNode();
+        dur.add(node.getDuration()[0]);
+        dur.add(node.getDuration()[1]);
+        jnode.set("duration", dur);
 
         // get the node
         return jnode;

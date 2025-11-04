@@ -1,7 +1,9 @@
 package it.cnr.istc.platinum.ws.app.service.middleware.mqtt.platform;
 
+import java.io.IOException;
+
+import org.eclipse.paho.client.mqttv3.MqttException;
 import org.slf4j.*;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import it.cnr.istc.platinum.ws.app.service.ex.CommandMqttPublisherException;
 import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.MqttBrokerService;
@@ -14,22 +16,18 @@ public class MqttCommandPublisher {
 
     private static final Logger logger = LoggerFactory.getLogger(MqttCommandPublisher.class);
 
-    @Autowired
-	private MqttBrokerService broker;
-
-    private MqttPlatformProxy proxy;        // reference to the platform proxy
-    private String topic;
+	private MqttBrokerService broker;           // the broker encapsulating the middleware
+    private String topic;                       // associated publishing topic
 
     /**
      * 
-     * @param proxy
+     * @param broker
      * @param topic
      */
-    protected MqttCommandPublisher(MqttPlatformProxy proxy, String topic) {
-        this.proxy = proxy;
+    protected MqttCommandPublisher(MqttBrokerService broker, String topic) {
+        this.broker = broker;
         this.topic = topic;
-
-        logger.info("Publisher createde for topic " + topic);
+        logger.info("Publisher for topic " + topic + " created");
     }
     
     /**
@@ -47,7 +45,14 @@ public class MqttCommandPublisher {
      */
     public void publish(PlatformCommand cmd) throws CommandMqttPublisherException {
 
-        // TODO
+        try {
+            // simply publish message throug the broker
+            this.broker.publish(this.topic, cmd);
+
+        } catch (IOException | MqttException ex) {
+            logger.debug("Error while publishing command (" +  cmd.getNode().getId() + ":" + cmd.getNode().getGroundSignature()  + ") through the MQTT broker\n" + ex.getMessage());
+            throw new CommandMqttPublisherException(ex.getMessage());
+        }   
 
     }
 

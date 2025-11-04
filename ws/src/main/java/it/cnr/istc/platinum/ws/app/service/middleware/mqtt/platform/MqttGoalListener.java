@@ -1,7 +1,5 @@
 package it.cnr.istc.platinum.ws.app.service.middleware.mqtt.platform;
 
-import org.springframework.beans.factory.annotation.Autowired;
-
 import org.slf4j.*;
 import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.MqttBrokerService;
 
@@ -12,10 +10,8 @@ public class MqttGoalListener {
 
     private static final Logger logger = LoggerFactory.getLogger(MqttGoalListener.class);
 
-    @Autowired
-	private MqttBrokerService broker;
-
-    private MqttPlatformProxy proxy;        // reference to the platform proxy
+	private MqttPlatformProxy proxy;        // reference to the platform proxy
+    private MqttBrokerService broker;       // reference to the broker
     private String topic;                   // topic to listen
 
     private Thread process;
@@ -23,12 +19,15 @@ public class MqttGoalListener {
     /**
      * 
      * @param proxy
+     * @param broker
      * @param topic
      */
-    protected MqttGoalListener(MqttPlatformProxy proxy, String topic) {
+    protected MqttGoalListener(MqttPlatformProxy proxy, MqttBrokerService broker, String topic) {
 
         // set reference to proxy
         this.proxy = proxy;
+        // set broker 
+        this.broker = broker;
         // set topic 
         this.topic = topic;
         // initialize process
