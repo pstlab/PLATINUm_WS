@@ -1,6 +1,9 @@
-package it.cnr.istc.platinum.ws.app.service.planning;
+package it.cnr.istc.platinum.ws.app.service.middleware.mqtt;
 
 import java.io.IOException;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -15,25 +18,37 @@ import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.relations.Relation
 /**
  * 
  */
-public class ServiceUtils {
+@Service
+public class JsonMappingService {
+
+    @Autowired
+    private ObjectMapper mapper;
 
     /**
      * 
-     * @param mapper
+     * @return
+     */
+    public ObjectNode createObjectNode() {
+        // create empty object node
+        return this.mapper.createObjectNode();
+    }
+    
+    /**
+     * 
      * @param plan
      * @return
      * @throws IOException
      */
-    public static ObjectNode plan2json(ObjectMapper mapper, SolutionPlan plan) throws IOException {
+    public ObjectNode plan2json(SolutionPlan plan) throws IOException {
 
         // prepare empty JSON node with an empty object
-        ObjectNode jnode = mapper.createObjectNode();
+        ObjectNode jnode = this.mapper.createObjectNode();
         // create the root node of the json object
-        jnode = mapper.createObjectNode();
+        jnode = this.mapper.createObjectNode();
         // put object data
         jnode.put("horizon", plan.getHorizon());
         // array node for makespan
-        ArrayNode makespan = mapper.createArrayNode();
+        ArrayNode makespan = this.mapper.createArrayNode();
         makespan.add(plan.getMakespan()[0]);
         makespan.add(plan.getMakespan()[1]);
         jnode.set("makespan", makespan);
@@ -41,39 +56,39 @@ public class ServiceUtils {
         jnode.put("solving_time", plan.getSolvingTime());
         
         // create array nodes for timelines
-        ArrayNode timelines = mapper.createArrayNode();
+        ArrayNode timelines = this.mapper.createArrayNode();
         for (Timeline tl : plan.getTimelines()) {
             // crate object
-            ObjectNode tnode = mapper.createObjectNode();
+            ObjectNode tnode = this.mapper.createObjectNode();
             tnode.put("name", tl.getName());
 
             // create tokens
-            ArrayNode tokens = mapper.createArrayNode();
+            ArrayNode tokens = this.mapper.createArrayNode();
             for (Token tk : tl.getTokens()) {
 
                 // create token object node
-                ObjectNode tknode = mapper.createObjectNode();
+                ObjectNode tknode = this.mapper.createObjectNode();
                 // set token id
                 tknode.put("id", tk.getId()); 
                 // set signature
                 tknode.put("signature", tk.getPredicate().getGroundSignature());
 
                 // create array object
-                ArrayNode snode = mapper.createArrayNode();
+                ArrayNode snode = this.mapper.createArrayNode();
                 snode.add(tk.getInterval().getStartTime().getLowerBound());
                 snode.add(tk.getInterval().getStartTime().getUpperBound());
                 // set start bound
                 tknode.set("start", snode);
 
                 // create array object
-                ArrayNode dnode = mapper.createArrayNode();
+                ArrayNode dnode = this.mapper.createArrayNode();
                 dnode.add(tk.getInterval().getDurationLowerBound());
                 dnode.add(tk.getInterval().getDurationUpperBound());
                 // set duration
                 tknode.set("duration", dnode);                    
 
                 // create array object
-                ArrayNode enode = mapper.createArrayNode();
+                ArrayNode enode = this.mapper.createArrayNode();
                 enode.add(tk.getInterval().getEndTime().getLowerBound());
                 enode.add(tk.getInterval().getEndTime().getUpperBound());
                 // set end time
@@ -91,13 +106,13 @@ public class ServiceUtils {
 
 
         // create array nodes for relations
-        ArrayNode relations = mapper.createArrayNode();
+        ArrayNode relations = this.mapper.createArrayNode();
         for (Relation rel : plan.getRelations()) {
             // check relation type
             if (rel.getType().getCategory().equals(ConstraintCategory.TEMPORAL_CONSTRAINT)) {
                 
                 // create object
-                ObjectNode rnode = mapper.createObjectNode();
+                ObjectNode rnode = this.mapper.createObjectNode();
                 // set attributes
                 rnode.put("reference", rel.getReference().getToken().getId());
                 rnode.put("target", rel.getTarget().getToken().getId());

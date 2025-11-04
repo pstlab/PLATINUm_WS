@@ -11,9 +11,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
+import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.JsonMappingService;
 import it.cnr.istc.platinum.ws.app.service.planning.PlanningService;
+import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.plan.SolutionPlan;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,6 +35,9 @@ public class PlatinumWsAppRestController {
     @Autowired
 	private PlanningService service;
 
+    @Autowired
+	private JsonMappingService mapper;
+
     /**
      * Retrieve the last planned plan if any
      * 
@@ -45,7 +50,9 @@ public class PlatinumWsAppRestController {
         // check last planned plan
         if (this.service.getSolutionPlan() != null) {
             // map plan to JSON
-            JsonNode jnode = this.service.getSolutionPlan();
+            SolutionPlan plan = this.service.getSolutionPlan();
+            // conver to JSON object
+            ObjectNode jnode = this.mapper.plan2json(plan);
             // set last plan description
             return ResponseEntity.ok(jnode);
         } else {

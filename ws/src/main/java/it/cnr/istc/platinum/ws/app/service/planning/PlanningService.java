@@ -1,18 +1,13 @@
 package it.cnr.istc.platinum.ws.app.service.planning;
 
-import java.io.IOException;
 import java.util.Date;
 
 import org.slf4j.*;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-
 import it.cnr.istc.platinum.ws.app.service.ex.PlannerConfigurationError;
-import it.cnr.istc.platinum.ws.app.service.ex.PlannerMarchalingException;
+import it.cnr.istc.platinum.ws.app.service.ex.PlanMarchalingException;
 import it.cnr.istc.pst.platinum.ai.deliberative.Planner;
 import it.cnr.istc.pst.platinum.ai.deliberative.PlannerBuilder;
 import it.cnr.istc.pst.platinum.ai.framework.domain.PlanDataBaseBuilder;
@@ -31,8 +26,8 @@ public class PlanningService {
 
     private static final Logger logger = LoggerFactory.getLogger(PlanningService.class);
 
-    @Autowired
-    private ObjectMapper mapper;
+    //@Autowired
+	//private JsonMappingService planMapper;        // service dealing with object mapping
 
     @Value("${service.planner.config.home}")
 	private String home;						// home folder of the planning engine
@@ -128,18 +123,9 @@ public class PlanningService {
     /**
      * 
      * @return
-     * @throws IOException 
      */
-    public ObjectNode getSolutionPlan() throws IOException {
-        // return JSON formatted solution plan if any
-        if (this.plan != null) {
-            // plan node
-            return ServiceUtils.plan2json(this.mapper, this.plan);
-        } else {
-
-            // empty object node
-            return this.mapper.createObjectNode();
-        }
+    public SolutionPlan getSolutionPlan() { 
+        return this.plan;
     }
 
     /**
@@ -166,12 +152,10 @@ public class PlanningService {
      * @return
      * @throws NoSolutionFoundException
      * @throws PlannerConfigurationError
-     * @throws PlannerMarchalingException
+     * @throws PlanMarchalingException
      */
-    public ObjectNode synthesis() throws NoSolutionFoundException, PlannerConfigurationError, PlannerMarchalingException {
+    public SolutionPlan synthesis() throws NoSolutionFoundException, PlannerConfigurationError, PlanMarchalingException {
 
-        // prepare solution
-        ObjectNode jnode = null;
         // check if ready
         if (this.isReady()) {
 
@@ -190,20 +174,13 @@ public class PlanningService {
                 // update time
                 this.time = new Date();
 
-                // set result plan 
-                jnode = ServiceUtils.plan2json(this.mapper, this.plan);
-                logger.info("Solution plan found after " + plan.getSolvingTime() + " mseconds\n");
-
             } catch (SynchronizationCycleException | ProblemInitializationException ex) {
                 logger.error("Unable to create a plan database structure: " + ex.getMessage());
                 throw new PlannerConfigurationError(ex.getMessage());
-            } catch (IOException ex) {
-                logger.warn("Error converting plan to JSON format: " + ex.getMessage());
-                throw new PlannerMarchalingException(ex.getMessage());
             }
         }
 
-        // get solution
-        return jnode;
+        // get computed solution plan
+        return this.plan;
     }
 }    

@@ -22,15 +22,17 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import it.cnr.istc.platinum.ws.app.service.ex.PlannerConfigurationError;
-import it.cnr.istc.platinum.ws.app.service.ex.PlannerMarchalingException;
+import it.cnr.istc.platinum.ws.app.service.ex.PlanMarchalingException;
+import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.JsonMappingService;
 import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.MqttBrokerService;
 import it.cnr.istc.platinum.ws.app.service.planning.PlanningService;
 import it.cnr.istc.platinum.ws.app.service.planning.ActingService;
 import it.cnr.istc.platinum.ws.app.service.planning.PlanningModelLibrary;
-import it.cnr.istc.pst.platinum.ai.framework.microkernel.annotation.lifecycle.PostConstruct;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.ex.NoSolutionFoundException;
+import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.plan.SolutionPlan;
 
 /**
  * View Controller - MVC Pattern
@@ -39,6 +41,9 @@ import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.ex.NoSolutionFound
 public class PlatinumWsAppViewController implements ErrorController {
 
 	private static final Logger logger = LoggerFactory.getLogger(PlatinumWsAppViewController.class);
+
+	@Autowired
+	private JsonMappingService mapper;
 
 	@Autowired
 	private PlanningService planning;
@@ -123,15 +128,23 @@ public class PlatinumWsAppViewController implements ErrorController {
 		
 		try {
 
+			// initialize JSON plan description
+			String jplan = this.mapper.createObjectNode().toPrettyString();
 			// check if the planner has been configured
-			JsonNode jnode = this.planning.getSolutionPlan();
-			// format plan object as JSON string
-			String jplan = jnode.toPrettyString();
+			SolutionPlan plan = this.planning.getSolutionPlan();
+			if (plan != null) {
+
+				// convert solution plan	
+				ObjectNode jnode = this.mapper.plan2json(plan);
+				// format plan object as JSON string
+				jplan = jnode.toPrettyString();
+				// add last update time properly formatted
+				SimpleDateFormat formatter = new SimpleDateFormat("HH:mm (dd-MM-YYYY)");
+				model.addAttribute("updateTime", formatter.format(this.planning.getTime()));
+			}
+			
 			// add attribute
 			model.addAttribute("plannerOutput", jplan);
-			// add last update time properly formatted
-			SimpleDateFormat formatter = new SimpleDateFormat("HH:mm (dd-MM-YYYY)");
-			model.addAttribute("updateTime", formatter.format(this.planning.getTime()));
 
 		} catch (IOException ex) {
 			logger.warn("Unable to parse the solution plan as JSON object " + ex.getMessage());
@@ -154,38 +167,30 @@ public class PlatinumWsAppViewController implements ErrorController {
 		try {
 
 			// synthesize a valid plan
-			JsonNode jplan = this.planning.synthesis();
+			SolutionPlan plan = this.planning.synthesis();
 			// log plan found
-			logger.debug("Plan found:\n" + jplan);
-			try {
-
-				// connect to the broker
-				logger.debug("Connect to broker to publish plan");
-				this.broker.connect();
+			logger.debug("Plan found:\n" + plan);
+			if (plan != null) {
 
 				// publish the plan through the broker
 				logger.debug("Publishing plan to topic \"" + this.broker.getTopicSynthesis() + "\"");
 				this.broker.publish(
 					this.broker.getTopicSynthesis(), 
-					jplan.toPrettyString());
-
-			} catch (MqttException ex) {
-				logger.warn("Error publishing plan through MQTT Broker: " + ex.getMessage());
-				redirectAttributes.addAttribute("mWarn", "Unable to publish plan to the broker: " + ex.getMessage());
-
-			} finally {
+					plan);
 				
-				// close connection with the broker
-				logger.debug("Disconnect broker");
-				this.broker.disconnect();
+				// format the plan as JSON string
+				String jplan = this.mapper.plan2json(plan).toPrettyString();
+				// add feedback message
+				redirectAttributes.addFlashAttribute("mReady", "Plan found and published to broker");
+				model.addAttribute("plannerOutput", jplan);
 			}
-	
-			// add feedback message
-			redirectAttributes.addFlashAttribute("mReady", "Plan found and published to broker");
-			model.addAttribute("plannerOutput", jplan.toPrettyString());
+
+		} catch (IOException | MqttException ex) {
+			logger.error("Error publishing plan through MQTT Broker: " + ex.getMessage());
+			redirectAttributes.addAttribute("mError", "Unable to publish plan to the broker: " + ex.getMessage());
+			model.addAttribute("plannerOutput", "{}");
 
 		} catch (PlannerConfigurationError ex) {
-
 			logger.error("Unable to setup planning process: " + ex.getMessage());
 			redirectAttributes.addFlashAttribute("mError", "Unable to setup planning process: " + ex.getMessage());
 			model.addAttribute("plannerOutput", "{}");
@@ -196,9 +201,9 @@ public class PlatinumWsAppViewController implements ErrorController {
 			redirectAttributes.addFlashAttribute("mWarn", "Unable to find a valid plan: " + ex.getMessage());
 			model.addAttribute("plannerOutput", "{}");
 
-		} catch (PlannerMarchalingException ex) {
+		} catch (PlanMarchalingException ex) {
 			logger.warn("Unable to convert plan to valid JSON: " + ex.getMessage());
-			redirectAttributes.addFlashAttribute("mError", "Unable to convert plan to valid JSON");
+			redirectAttributes.addFlashAttribute("mWarn", "Unable to convert plan to valid JSON");
 			model.addAttribute("plannerOutput", "{}");
 		}
 

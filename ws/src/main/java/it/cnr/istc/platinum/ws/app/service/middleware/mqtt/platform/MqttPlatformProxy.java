@@ -22,6 +22,7 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
 import org.slf4j.*;
+import org.springframework.stereotype.Service;
 
 import it.cnr.istc.platinum.ws.app.service.ex.CommandMqttPublisherException;
 import it.cnr.istc.pst.platinum.ai.executive.pdb.ExecutionNode;
@@ -32,6 +33,7 @@ import it.cnr.istc.pst.platinum.control.platform.PlatformProxy;
 /**
  * 
  */
+@Service
 public class MqttPlatformProxy extends PlatformProxy {
 
     private static final Logger logger = LoggerFactory.getLogger(MqttPlatformProxy.class);
