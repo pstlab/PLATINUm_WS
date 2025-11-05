@@ -1,63 +1,50 @@
 package it.cnr.istc.platinum.ws.app.service.middleware.mqtt.platform;
 
+import org.eclipse.paho.client.mqttv3.MqttException;
+import org.eclipse.paho.client.mqttv3.MqttMessage;
 import org.slf4j.*;
+
+import it.cnr.istc.platinum.ws.app.WsAppContext;
 import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.MqttBrokerService;
+import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.MqttMessageHandler;
 
 /**
  * 
  */
-public class MqttGoalListener {
+public class MqttGoalListener extends MqttMessageHandler implements Runnable {
 
     private static final Logger logger = LoggerFactory.getLogger(MqttGoalListener.class);
 
-	private MqttPlatformProxy proxy;        // reference to the platform proxy
-    private MqttBrokerService broker;       // reference to the broker
-    private String topic;                   // topic to listen
+	private MqttBrokerService broker;       // the broker encapsulating the middleware
 
-    private Thread process;
+	private MqttPlatformProxy proxy;        // reference to the platform proxy
+    private String topic;                   // topic to listen
+    private Thread process;                 // background thread hearing from the topic
 
     /**
      * 
-     * @param proxy
-     * @param broker
+     */
+    protected MqttGoalListener() {
+        super();
+        this.broker = WsAppContext.getBean(MqttBrokerService.class);
+    }
+
+    /**
+     * 
+     * @param process
+     */
+    public void setProxy(MqttPlatformProxy proxy) {
+        this.proxy = proxy;
+    }
+
+    /**
+     * 
      * @param topic
      */
-    protected MqttGoalListener(MqttPlatformProxy proxy, MqttBrokerService broker, String topic) {
-
-        // set reference to proxy
-        this.proxy = proxy;
-        // set broker 
-        this.broker = broker;
-        // set topic 
+    public void setTopic(String topic) {
         this.topic = topic;
-        // initialize process
-        this.process = new Thread(new Runnable() {
+        logger.info("Goal listener set to topic " + topic + "");
 
-            /**
-             * 
-             */
-            @Override
-            public void run() {
-                // running flag
-                boolean running = true;
-                // run until not interrupted
-                while (running) {
-                    try {
-
-                        logger.info("Goal listener running on topic " + topic);
-
-                        // TODO wait for a feedback through the broker
-
-                        // unmarshal goal from JSON to task description
-
-                        Thread.sleep(10000);
-
-                    } catch (InterruptedException ex) {
-                        running = false;
-                    }
-                }
-            }
-        });
     }
 
     /**
@@ -72,6 +59,13 @@ public class MqttGoalListener {
      * 
      */
     protected void start() {
+        // check if thread exists
+        if (this.process == null) {
+            // initialize process
+            this.process = new Thread(this);
+        }
+
+        // check if proess is running
         if (!this.process.isAlive()) {
             this.process.start();
         }
@@ -82,10 +76,66 @@ public class MqttGoalListener {
      * @throws InterruptedException
      */
     protected void stop() throws InterruptedException {
+        // interrupt process if running
         if (this.process.isAlive()) {
             this.process.interrupt();
             this.process.join();
         }
     }
 
+
+    /**
+     * 
+     */
+    @Override
+    public void run() {
+        // running flag
+        boolean running = true;
+        boolean subscribed = false;
+        // run until not interrupted
+        while (running) {            
+            try {
+
+                // check subscribed flag
+                if (!subscribed) {
+                    // wait a bit before subscribing (in case of multiple attempts)
+                    Thread.sleep(500);
+                    // subscribe broker to topic
+                    this.broker.subscribe(this.topic, this);
+                    subscribed = true;
+                    logger.info("Goal listener subscribed to topic [" + topic + "]");
+                }
+
+                /* For quick test only
+
+                    try {
+
+                        
+                        // test publishing
+                        broker.testPublish("mqtt/test");
+                        Thread.sleep(1000);
+                        
+                    } catch (MqttException ex) {
+                        logger.info(">>>> " + ex.getMessage());
+                    }
+                */
+
+                // wait for a feedback through the broker (blocking request)
+                MqttMessage msg = this.get();
+                logger.info("Goal message received\n" + msg);
+
+                // TODO: handle feedback
+                
+            } catch (MqttException ex)  {
+                logger.info("Error while subscribing listener to topic [" + this.topic +"]");
+                running = true;
+                subscribed = false;
+
+            } catch (InterruptedException ex) {
+                logger.info("Goal listener interrupted..");
+                running = false;
+                subscribed = false;
+            }
+        }
+    }
 }

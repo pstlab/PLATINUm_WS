@@ -16,7 +16,7 @@ DOMAIN HOSPITAL_IROS23_MAP1
 	
 	PAR_TYPE EnumerationParameterType task = {
 		technical, interaction, social 
-	}
+	};
 	
 	COMP_TYPE SingletonStateVariable RobotBaseType(
 		At(location), _MoveTo(location, task, user)) {
@@ -68,8 +68,8 @@ DOMAIN HOSPITAL_IROS23_MAP1
 		VALUE Inside(?hri) [1, +INF]
 		MEETS {
 			
-			Approach(?hri, ?user_location ?task, ?user);
-			Deliver(?hri, ?user_location ?task, ?user);
+			Approach(?hri, ?user_location, ?task, ?user);
+			Deliver(?hri, ?user_location, ?task, ?user);
 			Monitor(?hri, ?user_location, ?task, ?user);
 			Leave(?room, ?task, ?user);
 		}

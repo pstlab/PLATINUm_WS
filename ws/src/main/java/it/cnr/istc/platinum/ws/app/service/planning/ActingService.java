@@ -2,10 +2,12 @@ package it.cnr.istc.platinum.ws.app.service.planning;
 
 
 import org.slf4j.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import it.cnr.istc.platinum.ws.app.service.ex.PlannerConfigurationError;
+import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.MqttBrokerService;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.ex.SynchronizationCycleException;
 import it.cnr.istc.pst.platinum.control.acting.ActingAgentStatus;
 import it.cnr.istc.pst.platinum.control.acting.GoalOrientedActingAgent;
@@ -75,6 +77,30 @@ public class ActingService {
             throw new PlannerConfigurationError(ex.getMessage());
         }
     }
+
+    /**
+     * 
+     * @throws InterruptedException
+     * @throws PlannerConfigurationError
+     */
+    public void stop() throws InterruptedException, PlannerConfigurationError {
+
+       try {
+
+            // stop acting agent process
+            this.agent.stop();
+
+       } catch (PlatformException ex) {
+
+            logger.error("Error while stopping the agent... clear agent and throw exception");
+            // throw exception
+            throw new PlannerConfigurationError(ex.getMessage());
+
+       } finally {
+            // clear the agent structure
+            this.agent.clear();
+       }
+    }       
 
     /**
      * 
