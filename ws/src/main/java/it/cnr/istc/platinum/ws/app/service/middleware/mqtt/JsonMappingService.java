@@ -5,6 +5,8 @@ import java.io.IOException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -16,7 +18,10 @@ import it.cnr.istc.pst.platinum.ai.framework.microkernel.ConstraintCategory;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.plan.SolutionPlan;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.plan.Timeline;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.relations.Relation;
+import it.cnr.istc.pst.platinum.control.lang.AgentTaskDescription;
 import it.cnr.istc.pst.platinum.control.lang.PlatformCommand;
+import it.cnr.istc.pst.platinum.control.lang.PlatformFeedback;
+import it.cnr.istc.pst.platinum.control.lang.TokenDescription;
 
 /**
  * 
@@ -231,5 +236,127 @@ public class JsonMappingService {
 
         // get the node
         return jnode;
+    }
+
+    /**
+     * 
+     * @param payload
+     * @return
+     * @throws IOException 
+     * @throws JsonMappingException 
+     */
+    public JsonNode parse(String payload) throws JsonMappingException, IOException {
+        // extract JSON object from the JSON-formatted String
+        return this.mapper.readTree(payload);
+    }
+
+    /**
+     * 
+     * @param taskId
+     * @param json
+     * @return
+     */
+    public AgentTaskDescription json2task(long taskId, JsonNode json) {
+
+        // create task description object
+        AgentTaskDescription task = new AgentTaskDescription(taskId);
+        // chck if a list of facts has been specified
+        JsonNode facts = json.path("facts");
+        // check facts 
+        if (!facts.isNull() && facts.isArray()) {
+            // read single facts
+            for (JsonNode fact : facts) {
+                // parse fact token description from JSON node
+                TokenDescription tk = this.json2token(fact);
+                // add fact description to the task 
+                task.addFactDescription(tk);
+            }
+        }
+
+        // check if a list of goals has been specified
+        JsonNode goals = json.path("goals");
+        // check goals 
+        if (!goals.isNull() && goals.isArray()) {
+            // read single goals
+            for (JsonNode goal : goals) {
+                // parse goal token description from JSON node
+                TokenDescription tk = this.json2token(goal);
+                // add goal description to the task
+                task.addGoalDescription(tk);
+            }
+        }
+
+        // return the task description
+        return task;
+    }
+
+    /**
+     * 
+     * @param jnode
+     * @return
+     */
+    public TokenDescription json2token(JsonNode jnode) {
+
+         // convert json object to token description
+        String component = jnode.get("component").asText();
+        String predicate = jnode.get("predicate").asText();
+        // prepare string parameters
+        String[] parameters = null;
+        // check parameters
+        JsonNode params = jnode.path("parameters");
+        // check parametes if any
+        if (!params.isNull() && params.isArray()) {
+            // initialize parameters
+            parameters = new String[params.size()];
+            for (int i = 0; i < params.size(); i++) {
+                // set parameter
+                parameters[i] = params.get(i).asText();
+            }
+        }
+
+        // preapre start interval
+        long[] start = null;
+        // check start time bounds
+        JsonNode bound = jnode.path("start");
+        if (!bound.isNull() && bound.isArray()) {
+            // set start time bound
+            start = new long[] {
+                bound.get(0).asLong(),
+                bound.get(1).asLong()
+            };
+        }
+
+        // prepare end interval
+        long[] end = null;
+        // check end time bounds
+        bound = jnode.path("end");
+        if (!bound.isNull() && bound.isArray()) {
+            // set start time bound
+            end = new long[] {
+                bound.get(0).asLong(),
+                bound.get(1).asLong()
+            };
+        }
+
+        // preapre duration interval
+        long[] duration = null;
+        // check end time bounds
+        bound = jnode.path("duration");
+        if (!bound.isNull() && bound.isArray()) {
+            // set start time bound
+            duration = new long[] {
+                bound.get(0).asLong(),
+                bound.get(1).asLong()
+            };
+        }
+
+        // create fact token description
+        return new TokenDescription(
+            component, 
+            predicate,
+            parameters,
+            start,
+            end,
+            duration);
     }
 }

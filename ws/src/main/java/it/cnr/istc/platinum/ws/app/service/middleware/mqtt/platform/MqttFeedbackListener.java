@@ -1,125 +1,80 @@
 package it.cnr.istc.platinum.ws.app.service.middleware.mqtt.platform;
 
-import org.eclipse.paho.client.mqttv3.MqttException;
+import java.io.IOException;
+import java.util.Arrays;
+
 import org.eclipse.paho.client.mqttv3.MqttMessage;
-import org.slf4j.*;
-import it.cnr.istc.platinum.ws.app.WsAppContext;
-import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.MqttBrokerService;
+
+
+import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.JsonNode;
+
 import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.MqttMessageHandler;
+import it.cnr.istc.pst.platinum.control.lang.PlatformCommand;
+import it.cnr.istc.pst.platinum.control.lang.PlatformFeedback;
+import it.cnr.istc.pst.platinum.control.lang.PlatformFeedbackType;
 
 /**
  * 
  */
-public class MqttFeedbackListener extends MqttMessageHandler implements Runnable {
+public class MqttFeedbackListener extends MqttMessageHandler<PlatformFeedback> {
 
-    private static final Logger logger = LoggerFactory.getLogger(MqttFeedbackListener.class);
+    // mapping message codes to feedabck types
+    private static final PlatformFeedbackType[] RESULT = new PlatformFeedbackType[] {
 
-	private MqttBrokerService broker;       // the broker encapsulating the middleware
-    
-    private MqttPlatformProxy proxy;        // reference to the platform proxy
-    private String topic;                   // topic to listen
-    private Thread process;                 // background thread hearing from the topic
+            PlatformFeedbackType.SUCCESS,               // message code: 0 - action execution successfully completed
+
+            PlatformFeedbackType.FAILURE,               // message code: 1 - action execution failure
+
+            PlatformFeedbackType.INTERRUPTED            // message code: 2 - action execution interrupted
+    };
 
     /**
      * 
      */
     protected MqttFeedbackListener() {
         super();
-        this.broker = WsAppContext.getBean(MqttBrokerService.class);
-    }
-
-    /**
-     * 
-     * @param proxy
-     */
-    public void setProxy(MqttPlatformProxy proxy) {
-        this.proxy = proxy;
-    }
-
-    /**
-     * 
-     * @param topic
-     */
-    public void setTopic(String topic) {
-        this.topic = topic;
-        logger.info("Feedback listener set to " + topic + "");
-    }
-
-    /**
-     * 
-     * @return
-     */
-    public String getTopic() {
-        return topic;
-    }
-
-    /**
-     * 
-     */
-    protected void start() {
-        // check process
-        if (this.process == null) {
-            // create thread 
-            this.process = new Thread(this);
-        }
-
-        // check if already running
-        if (!this.process.isAlive()) {
-            this.process.start();
-        }
-    }
-
-    /**
-     * 
-     * @throws InterruptedException
-     */
-    protected void stop() throws InterruptedException {
-        if (this.process.isAlive()) {
-            this.process.interrupt();
-            this.process.join();
-        }
     }
 
     /**
      * 
      */
     @Override
-    public void run() {
-        // running flag
-        boolean running = true;
-        boolean subscribed = false;
-        // run until not interrupted
-        while (running) {
+    protected PlatformFeedback handle(MqttMessage msg) throws JsonMappingException, IOException {
 
-            try {
+        // get mesage payload
+        String payload = new String(msg.getPayload());
+        // handle feedback message
+        logger.info("Feedback message received on topic [" + this.getTopic() + "]:\n" + payload + "\n");
 
-                // check subscribed flag
-                if (!subscribed) {
-                    // wait a bit before subscribing (in case of multiple attempts)
-                    Thread.sleep(500);
-                    // subscribe broker to topic
-                    this.broker.subscribe(this.topic, this);
-                    subscribed = true;
-                    logger.info("Feedback listener subscribed to topic [" + this.topic + "]");
-                }
+        // parse payload as a JSON object
+        JsonNode json = this.mapper.parse(payload);
 
-                // wait for a feedback through the broker (blocking request)
-                MqttMessage msg = this.get();
-                logger.info("Feedback message received\n" + msg);
-
-                // TODO: handle the message
-
-                
-            } catch (MqttException ex)  {
-                logger.info("Error while subscribing listener to topic [" + this.topic +"]");
-                running = true;
-                subscribed = false;
-            }
-            catch (InterruptedException ex) {
-                logger.info("Topic listener interrupted..");
-                running = false;
-                subscribed = false;
-            }
+        // get token ID to retrieve the dispatched command
+        long cmdId = json.get("tokenId").asLong();
+        int code = json.get("code").asInt();
+        // retrieve dispatched command
+        PlatformCommand cmd = this.proxy.getDispatchedCommand(cmdId);
+        // check retrieved command
+        if (cmd == null) {
+            // no command found
+            logger.warn("No dispatched command found for token ID ["  + cmdId + "]");
+            throw new IOException("No dispatched command found for token ID ["  + json.get("tokenId") + "]");
         }
+
+        // prepare platform feedback objct
+        PlatformFeedback feedback = new PlatformFeedback(
+            cmdId, 
+            cmd, 
+            RESULT[code]);
+
+        // log feedback information
+        logger.info("Received feedback about dispatched command:\n" +
+            "- Command ID: " + cmd.getId() + "\n" +
+            "- Task name: " + cmd.getName() + "\n" +
+            "- Task parameters: " + Arrays.asList(cmd.getParamValues()) + "\n" +
+            "- Feedback: " + feedback + "\n");
+        // return command execution feedback
+        return feedback;
     }
 }
