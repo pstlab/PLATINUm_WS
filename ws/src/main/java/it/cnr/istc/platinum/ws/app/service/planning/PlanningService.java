@@ -6,7 +6,7 @@ import org.slf4j.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import it.cnr.istc.platinum.ws.app.service.ex.PlannerConfigurationError;
+import it.cnr.istc.platinum.ws.app.service.ex.PlannerConfigurationException;
 import it.cnr.istc.platinum.ws.app.service.ex.PlanMarchalingException;
 import it.cnr.istc.pst.platinum.ai.deliberative.Planner;
 import it.cnr.istc.pst.platinum.ai.deliberative.PlannerBuilder;
@@ -151,10 +151,10 @@ public class PlanningService {
      * 
      * @return
      * @throws NoSolutionFoundException
-     * @throws PlannerConfigurationError
+     * @throws PlannerConfigurationException
      * @throws PlanMarchalingException
      */
-    public SolutionPlan synthesis() throws NoSolutionFoundException, PlannerConfigurationError, PlanMarchalingException {
+    public SolutionPlan synthesis() throws NoSolutionFoundException, PlannerConfigurationException, PlanMarchalingException {
 
         // check if ready
         if (this.isReady()) {
@@ -176,7 +176,7 @@ public class PlanningService {
 
             } catch (SynchronizationCycleException | ProblemInitializationException ex) {
                 logger.error("Unable to create a plan database structure: " + ex.getMessage());
-                throw new PlannerConfigurationError(ex.getMessage());
+                throw new PlannerConfigurationException(ex.getMessage());
             }
         }
 

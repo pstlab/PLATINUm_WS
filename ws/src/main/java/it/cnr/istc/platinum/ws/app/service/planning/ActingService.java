@@ -1,11 +1,17 @@
 package it.cnr.istc.platinum.ws.app.service.planning;
 
 
+import java.util.concurrent.atomic.AtomicLong;
+
 import org.slf4j.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import it.cnr.istc.platinum.ws.app.service.ex.PlannerConfigurationError;
+import com.fasterxml.jackson.databind.JsonNode;
+
+import it.cnr.istc.platinum.ws.app.service.ex.PlannerConfigurationException;
+import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.JsonMappingService;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.ex.SynchronizationCycleException;
 import it.cnr.istc.pst.platinum.control.acting.ActingAgentStatus;
 import it.cnr.istc.pst.platinum.control.acting.GoalOrientedActingAgent;
@@ -19,6 +25,7 @@ import it.cnr.istc.pst.platinum.control.lang.ex.PlatformException;
 public class ActingService {
 
     private static final Logger logger = LoggerFactory.getLogger(PlanningService.class);
+    private static final AtomicLong TASK_ID = new AtomicLong(0);
 
     @Value("${service.acting.config.home}")
     private String home;
@@ -27,6 +34,9 @@ public class ActingService {
     private String cfgFilePath;
 
     private GoalOrientedActingAgent agent;
+
+    @Autowired
+    private JsonMappingService mapper;
 
     /**
      * 
@@ -37,23 +47,109 @@ public class ActingService {
 
     /**
      * 
-     * @throws InterruptedException
-     * @throws PlannerConfigurationError
+     * @return
      */
-    public void start() throws InterruptedException, PlannerConfigurationError {
+    public String getAgentHomeFolderPath() {
+        return this.home;
+    }
 
-        // check if an instance has been created
+    /**
+     * 
+     * @return
+     */
+    public String getAgentConfigFilePath() {
+        return this.cfgFilePath;
+    }
+
+    /**
+     * Return acting agent status
+     * @return
+     */
+    public ActingAgentStatus getStatus() {
+        // check agent status
         if (this.agent == null) {
-            // create instance
-            logger.info("Instantiate agent on the default ocnfiguration file");
-            // create agent instance
-            this.agent = new GoalOrientedActingAgent(this.cfgFilePath);
+            return ActingAgentStatus.OFFLINE;
+        } else {
+            return this.agent.getStatus();
+        }
+    }
+
+    /**
+     * This method creates a new instance of goal oriented acting agent. It loads configuration parameters (e.g. the acting model) from the INPUT configuration file
+     * 
+     * Note: This method is non-blocking so the control is returned after checking the status of the underlying agent
+     * 
+     * @param cfgFile
+     * @throws PlannerConfigurationException
+     */
+    public void setup(String cfgFile) throws PlannerConfigurationException {
+
+
+        // check if agent was previously created 
+        if (this.agent != null) {
+            // check if the agent is not being executed
+            ActingAgentStatus status = this.agent.getStatus();
+            if (status.equals(ActingAgentStatus.RUNNING) || 
+                status.equals(ActingAgentStatus.READY) || 
+                status.equals(ActingAgentStatus.FAILURE)) {
+                
+                try {
+
+                    // stop the agent
+                    this.agent.stop();
+                    this.agent.clear();
+                    
+                } catch (InterruptedException ex) {
+                    throw new PlannerConfigurationException("Interruption while stopping the acting agent");
+
+                } catch (PlatformException ex) {
+                    throw new PlannerConfigurationException("Error while contacting the platform:\n" + ex.getMessage());
+                }
+
+            }  else {
+                // agent cannot be stopped because is performing some operation
+                throw new PlannerConfigurationException("Agent in state [" + status + "] cannot be stopped.. wait for ongoing operations to be completed");
+            }
+        }
+
+        // create instance
+        logger.info("Instantiate an agent on the configuration file [" + cfgFile + "]");
+        // create agent instance
+        this.agent = new GoalOrientedActingAgent(cfgFile);
+    }
+
+
+    /**
+     * This method creates a new instance of goal oriented acting agent. It loads configuration parameters (e.g. the acting model) from the DEFAULT configuration file
+     * 
+     * Note: This method is non-blocking so the control is returned after checking the status of the underlying agent
+     * 
+     * @param cfgFile
+     * @throws PlannerConfigurationException
+     */
+    public void setup() throws PlannerConfigurationException {
+        // just call the setup using the default file
+        this.setup(this.cfgFilePath);
+    }
+
+    /**
+     * 
+     * @throws InterruptedException
+     * @throws PlannerConfigurationException
+     */
+    public void start() throws InterruptedException, PlannerConfigurationException {
+
+        // check if an agent has been setup
+        if (this.agent == null) {
+            throw new PlannerConfigurationException("No agent setup yet. Please configure the acting agent before starting it...");
         }
 
         try {
 
+            // get agent status
+            ActingAgentStatus status = this.agent.getStatus();
             // check if start is really necessary 
-            if (this.agent.getStatus().equals(ActingAgentStatus.OFFLINE)) {
+            if (status.equals(ActingAgentStatus.OFFLINE)) {
 
                 logger.info("Start goal oriented agent on the current acting context (blocking call)");
                 // start agent process - blocking call
@@ -64,39 +160,57 @@ public class ActingService {
 
             } else {
 
-                logger.debug("Agent currently running and already initialized");
+                // agent already running and ready to receive goals
+                throw new PlannerConfigurationException("Agent running and already initialized");
             }
 
         } catch (PlatformException | SynchronizationCycleException ex) {
-            logger.error("Error while starting the agent... clear agent and throw exception");
+            
+            try {
+
+                logger.error("Error while starting the agent... clear agent and throw exception");
+                // stop agent
+                this.agent.stop();
+            } catch(PlatformException exx) {
+                logger.warn("Error while contacting the platform:\n" + exx.getMessage());
+            }
+
             // clear agent configuration
             this.agent.clear();
             // throw exception
-            throw new PlannerConfigurationError(ex.getMessage());
+            throw new PlannerConfigurationException(ex.getMessage());
         }
     }
 
     /**
      * 
      * @throws InterruptedException
-     * @throws PlannerConfigurationError
+     * @throws PlannerConfigurationException
      */
-    public void stop() throws InterruptedException, PlannerConfigurationError {
+    public void stop() throws InterruptedException, PlannerConfigurationException {
+
+        // check if an agent has been setup
+        if (this.agent == null) {
+            throw new PlannerConfigurationException("No agent setup yet. Please configure the acting agent before stopping it...");
+        }
 
        try {
 
-            // stop acting agent process
-            this.agent.stop();
+            // get agent status
+            ActingAgentStatus status = this.agent.getStatus();
+            // check agent status
+            if (status.equals(ActingAgentStatus.RUNNING) || 
+                status.equals(ActingAgentStatus.READY) || 
+                status.equals(ActingAgentStatus.FAILURE)) {
+
+                // stop acting agent process
+                this.agent.stop();
+            }
 
        } catch (PlatformException ex) {
-
-            logger.error("Error while stopping the agent... clear agent and throw exception");
-            // throw exception
-            throw new PlannerConfigurationError(ex.getMessage());
-
-       } finally {
-            // clear the agent structure
-            this.agent.clear();
+            // issue contacting the platform
+            logger.warn("Error while contacting the platform:\n" + ex.getMessage());
+            throw new PlannerConfigurationException("Error while contacting the platform:\n" + ex.getMessage());
        }
     }       
 
@@ -104,10 +218,12 @@ public class ActingService {
      * 
      * @param task
      */
-    public void buffer(AgentTaskDescription task) {
+    public void buffer(JsonNode tnode) {
 
-        logger.info("Buffering task request\n" + task + "\n");
+        // conver JSON node to task description
+        AgentTaskDescription task = this.mapper.json2task(TASK_ID.getAndIncrement(), tnode);
+        // buffer goal
         this.agent.buffer(task);
-        logger.debug("... task buffered");
+        logger.info("Task request buffered\n" + task + "\n");
     }
 }

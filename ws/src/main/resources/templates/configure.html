@@ -100,7 +100,7 @@
                         <div class="upload-card card p-2">
                             <p>Upload Domain Description File</p>
     
-                            <form th:action="@{/upload/ddl}" id="uploadDdl" method="post" enctype="multipart/form-data">
+                            <form th:action="@{/planning/upload/ddl}" id="uploadDdl" method="post" enctype="multipart/form-data">
                                 <div class="mb-3">
                                     <input class="form-control" type="file" id="fileDdl" accept=".ddl" name="fileDdl" required>
                                 </div>
@@ -116,7 +116,7 @@
                         <div class="upload-card card p-2">
                             <p>Upload Problem Description File</p>
                 
-                            <form th:action="@{/upload/pdl}" id="uploadPdl" method="post" enctype="multipart/form-data">
+                            <form th:action="@{/planning/upload/pdl}" id="uploadPdl" method="post" enctype="multipart/form-data">
                                 <div class="mb-3">
                                     <input class="form-control" type="file" id="filePdl" accept=".pdl" name="filePdl" required>
                                 </div>

@@ -3,13 +3,13 @@ package it.cnr.istc.platinum.ws.app.service.ex;
 /**
  * 
  */
-public class PlannerConfigurationError extends Exception { 
+public class PlannerConfigurationException extends Exception { 
 
     /**
      * 
      * @param msg
      */
-    public PlannerConfigurationError(String msg) {
+    public PlannerConfigurationException(String msg) {
         super(msg);
     }
 

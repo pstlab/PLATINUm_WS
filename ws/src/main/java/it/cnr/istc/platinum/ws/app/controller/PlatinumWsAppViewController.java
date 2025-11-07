@@ -7,6 +7,7 @@ import java.nio.file.Paths;
 import java.text.SimpleDateFormat;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 import org.eclipse.paho.client.mqttv3.MqttException;
 import org.slf4j.*;
@@ -16,14 +17,16 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
-import it.cnr.istc.platinum.ws.app.service.ex.PlannerConfigurationError;
+import it.cnr.istc.platinum.ws.app.service.ex.PlannerConfigurationException;
 import it.cnr.istc.platinum.ws.app.service.ex.PlanMarchalingException;
 import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.JsonMappingService;
 import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.MqttBrokerService;
@@ -32,6 +35,7 @@ import it.cnr.istc.platinum.ws.app.service.planning.ActingService;
 import it.cnr.istc.platinum.ws.app.service.planning.PlanningModelLibrary;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.ex.NoSolutionFoundException;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.plan.SolutionPlan;
+import it.cnr.istc.pst.platinum.control.acting.ActingAgentStatus;
 
 /**
  * View Controller - MVC Pattern
@@ -189,7 +193,7 @@ public class PlatinumWsAppViewController implements ErrorController {
 			redirectAttributes.addAttribute("mError", "Unable to publish plan to the broker: " + ex.getMessage());
 			model.addAttribute("plannerOutput", "{}");
 
-		} catch (PlannerConfigurationError ex) {
+		} catch (PlannerConfigurationException ex) {
 			logger.error("Unable to setup planning process: " + ex.getMessage());
 			redirectAttributes.addFlashAttribute("mError", "Unable to setup planning process: " + ex.getMessage());
 			model.addAttribute("plannerOutput", "{}");
@@ -212,28 +216,6 @@ public class PlatinumWsAppViewController implements ErrorController {
         return "plan";
 	}
 
-	/**
-	 * 
-	 * @return
-	 */
-	@GetMapping("/execute")
-	public String execute(RedirectAttributes redirectAttributes, Model model) {
-		
-		try {
-			// start agent
-			this.acting.start();
-		} catch(Exception ex) {
-			logger.warn(ex.getMessage());
-		}
-
-		/**
-		 * TODO - Replace with ACTING
-		 */
-
-		model.addAttribute("page", "execute");
-        return "execute";
-	}
-
     /**
 	 * 
 	 * @return
@@ -250,7 +232,7 @@ public class PlatinumWsAppViewController implements ErrorController {
 	 * @param redirectAttributes
 	 * @return
 	 */
-	@PostMapping("/upload/ddl")
+	@PostMapping("/planning/upload/ddl")
     public String uploadDDL(@RequestParam("fileDdl") MultipartFile file,
                                    RedirectAttributes redirectAttributes,
 								   Model model) {
@@ -306,7 +288,7 @@ public class PlatinumWsAppViewController implements ErrorController {
 	 * @param redirectAttributes
 	 * @return
 	 */
-	@PostMapping("/upload/pdl")
+	@PostMapping("/planning/upload/pdl")
     public String uploadPDL(@RequestParam("filePdl") MultipartFile file,
                                    RedirectAttributes redirectAttributes,
 								   Model model) {
@@ -363,4 +345,236 @@ public class PlatinumWsAppViewController implements ErrorController {
 		model.addAttribute("page", "write");
         return "write";
     }
+
+	/**
+	 * 
+	 * @return
+	 */
+	@GetMapping("/acting")
+	public String execute(RedirectAttributes redirectAttributes, Model model) {
+		
+		// get agent service status
+		ActingAgentStatus status = this.acting.getStatus();
+		// set the status label
+		model.addAttribute("status", status.name());
+		model.addAttribute("page", "acting");
+        return "acting";
+	}
+
+	/**
+	 * 
+	 * @param file
+	 * @param redirectAttributes
+	 * @param model
+	 * @return
+	 */
+	@PostMapping("/acting/upload/model")
+    public String uploadActingModel(@RequestParam("fileDdl") MultipartFile file,
+                                   RedirectAttributes redirectAttributes,
+								   Model model) {
+		// check input file
+		if (file.isEmpty()) {
+			redirectAttributes.addFlashAttribute("message", "Please select an acting model (a DDL file) to upload.");
+			model.addAttribute("page", "acting");
+            return "redirect:/acting";
+        }
+
+		try {
+
+            // Create the folder if it doesn't exist
+            Path uploadPath = Paths.get(this.acting.getAgentHomeFolderPath());
+            if (!Files.exists(uploadPath)) {
+                Files.createDirectories(uploadPath);
+            }
+
+            // Save the domain file
+            Path filePath = uploadPath.resolve("model.ddl");
+            file.transferTo(filePath.toFile());
+			logger.info("Upload acting model (DDL) into acting home folder  [" + this.acting.getAgentHomeFolderPath() + "]");
+            redirectAttributes.addFlashAttribute("message",
+                    "Domain Description successfully uploaded '" + file.getName() + "' to " + filePath);
+
+        } catch (IOException e) {
+			// error writing file
+            logger.error(e.getMessage());
+			// set message
+            redirectAttributes.addFlashAttribute("message",
+                    "Failed to upload file: " + e.getMessage());
+        }
+
+		// get agent service status
+		ActingAgentStatus status = this.acting.getStatus();
+		// set attributes
+		model.addAttribute("status", status.name());
+		model.addAttribute("page", "acting");
+        return "redirect:/acting";
+    }
+
+
+	/**
+	 * 
+	 * @param file
+	 * @param redirectAttributes
+	 * @param model
+	 * @return
+	 */
+	@PostMapping("/acting/upload/mapping")
+    public String uploadPlatformMapping(@RequestParam("mappingFile") MultipartFile file,
+                                   RedirectAttributes redirectAttributes,
+								   Model model) {
+		// check input file
+		if (file.isEmpty()) {
+			redirectAttributes.addFlashAttribute("message", "Please select a platform mapping file (a XML file) to upload.");
+			model.addAttribute("page", "acting");
+            return "redirect:/acting";
+        }
+
+		try {
+
+            // Create the folder if it doesn't exist
+            Path uploadPath = Paths.get(this.acting.getAgentHomeFolderPath());
+            if (!Files.exists(uploadPath)) {
+                Files.createDirectories(uploadPath);
+            }
+
+            // Save the domain file
+            Path filePath = uploadPath.resolve("mqtt_middleware.xml");
+            file.transferTo(filePath.toFile());
+			logger.info("Upload platform mapping model (XML) into acting home folder  [" + this.acting.getAgentHomeFolderPath() + "]");
+            redirectAttributes.addFlashAttribute("message",
+                    "Domain Description successfully uploaded '" + file.getName() + "' to " + filePath);
+
+        } catch (IOException e) {
+			// error writing file
+            logger.error(e.getMessage());
+			// set message
+            redirectAttributes.addFlashAttribute("message",
+                    "Failed to upload file: " + e.getMessage());
+        }
+
+		// get agent service status
+		ActingAgentStatus status = this.acting.getStatus();
+		// set attributes
+		model.addAttribute("status", status.name());
+		model.addAttribute("page", "acting");
+        return "redirect:/acting";
+    }
+
+
+	/**
+	 * Setup the acting agent 
+	 * 
+	 * 
+	 * @param redirectAttributes
+	 * @param model
+	 * @return
+	 */
+	@PostMapping("/acting/setup")
+	public String setupActingAgent(RedirectAttributes redirectAttributes, Model model) {
+
+		try {
+
+			// setup the acting agent
+			this.acting.setup();
+			logger.info("Acting agent setup seuccessfully [" + this.acting.getStatus() + "]");
+			redirectAttributes.addFlashAttribute("mReady", "Acting agent setup successfully");
+
+		} catch (PlannerConfigurationException ex) {
+			logger.error("Unable to setup the acting agent: " + ex.getMessage());
+			redirectAttributes.addFlashAttribute("mWarn", "Unable to setup the acting agent: " + ex.getMessage());
+		}
+
+		// get agent service status
+		ActingAgentStatus status = this.acting.getStatus();
+		// set attribute
+		model.addAttribute("status", status.name());
+		model.addAttribute("page", "acting");
+     	return "redirect:/acting";
+	}
+
+
+	/**
+	 * Start the acting agent 
+	 * 
+	 * 
+	 * @param redirectAttributes
+	 * @param model
+	 * @return
+	 */
+	@PostMapping("/acting/start")
+	public String startActingAgent(RedirectAttributes redirectAttributes, Model model) {
+
+		try {
+
+			// setup the acting agent
+			this.acting.start();
+			logger.info("Acting agent started [" + this.acting.getStatus() + "]");
+			redirectAttributes.addFlashAttribute("mReady", "Acting agent started");
+
+		} catch (InterruptedException | PlannerConfigurationException ex) {
+			logger.error("Unable to start the acting agemt: " + ex.getMessage());
+			redirectAttributes.addFlashAttribute("mWarn", "Unable to start the acting agent: " + ex.getMessage());
+		}
+
+		// get agent service status
+		ActingAgentStatus status = this.acting.getStatus();
+		// set attribute
+		model.addAttribute("status", status.name());
+		model.addAttribute("page", "acting");
+     	return "redirect:/acting";
+	}
+
+
+	/**
+	 * Stop the acting agent 
+	 * 
+	 * 
+	 * @param redirectAttributes
+	 * @param model
+	 * @return
+	 */
+	@PostMapping("/acting/stop")
+	public String stopActingAgent(RedirectAttributes redirectAttributes, Model model) {
+
+		try {
+
+			// setup the acting agent
+			this.acting.stop();
+			logger.info("Acting agent stopped [" + this.acting.getStatus() + "]");
+			redirectAttributes.addFlashAttribute("mReady", "Acting agent stopped");
+
+		} catch (InterruptedException | PlannerConfigurationException ex) {
+			logger.error("Unable to stop the acting agemt: " + ex.getMessage());
+			redirectAttributes.addFlashAttribute("mWarn", "Unable to stop the acting agent: " + ex.getMessage());
+		}
+
+		// get agent service status
+		ActingAgentStatus status = this.acting.getStatus();
+		// set attribute
+		model.addAttribute("status", status.name());
+		model.addAttribute("page", "acting");
+     	return "redirect:/acting";
+	}
+
+	/**
+	 * 
+	 * @param redirectAttributes
+	 * @param model
+	 * @return
+	 */
+	@PostMapping("/acting/goal")
+	public String bufferAgentGoal(@RequestBody Map<String, Object> goalData, RedirectAttributes redirectAttributes, Model model) {
+
+		// get JSON structure from data
+		JsonNode jnode = this.mapper.parse(goalData);
+		logger.info("Received goal: " + jnode.toPrettyString());
+		// bufer agent task
+		this.acting.buffer(jnode);
+		// get agent service status
+		ActingAgentStatus status = this.acting.getStatus();
+		// set attribute
+		model.addAttribute("status", status.name());
+		model.addAttribute("page", "acting");
+     	return "redirect:/acting";
+	}
 }

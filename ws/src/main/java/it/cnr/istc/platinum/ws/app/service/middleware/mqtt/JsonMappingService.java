@@ -1,11 +1,11 @@
 package it.cnr.istc.platinum.ws.app.service.middleware.mqtt;
 
 import java.io.IOException;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -20,7 +20,6 @@ import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.plan.Timeline;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.relations.Relation;
 import it.cnr.istc.pst.platinum.control.lang.AgentTaskDescription;
 import it.cnr.istc.pst.platinum.control.lang.PlatformCommand;
-import it.cnr.istc.pst.platinum.control.lang.PlatformFeedback;
 import it.cnr.istc.pst.platinum.control.lang.TokenDescription;
 
 /**
@@ -112,13 +111,12 @@ public class JsonMappingService {
             timelines.add(tnode);
         }
 
-
         // create array nodes for relations
         ArrayNode relations = this.mapper.createArrayNode();
         for (Relation rel : plan.getRelations()) {
             // check relation type
             if (rel.getType().getCategory().equals(ConstraintCategory.TEMPORAL_CONSTRAINT)) {
-                
+
                 // create object
                 ObjectNode rnode = this.mapper.createObjectNode();
                 // set attributes
@@ -128,8 +126,7 @@ public class JsonMappingService {
                 // add relation 
                 relations.add(rnode);
             }
-            
-            }
+        }
 
         // set timelines to root node
         jnode.set("timelines", timelines);
@@ -248,6 +245,16 @@ public class JsonMappingService {
     public JsonNode parse(String payload) throws JsonMappingException, IOException {
         // extract JSON object from the JSON-formatted String
         return this.mapper.readTree(payload);
+    }
+
+    /**
+     * 
+     * @param payload
+     * @return
+     */
+    public JsonNode parse(Map<String, Object> payload) {
+        // extract JSON object from the JSON-formatted String
+        return this.mapper.valueToTree(payload);
     }
 
     /**

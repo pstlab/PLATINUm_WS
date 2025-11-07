@@ -88,7 +88,7 @@ public class MqttPlatformProxy extends PlatformProxy {
             XPath xp = xpf.newXPath();
 
             // get (input) goal topic(s)
-            XPathExpression expression = xp.compile("//goal-topic");
+            XPathExpression expression = xp.compile("//mqtt//goal-topic");
             NodeList elements = (NodeList) expression.evaluate(document, XPathConstants.NODESET);
             for (int i = 0; i < elements.getLength(); i++) {
 
@@ -127,7 +127,7 @@ public class MqttPlatformProxy extends PlatformProxy {
             }
 
             // get platform commands
-            expression = xp.compile("//command");
+            expression = xp.compile("//mqtt//command");
             elements = (NodeList) expression.evaluate(document, XPathConstants.NODESET);
             for (int i = 0; i < elements.getLength(); i++) {
 
@@ -159,7 +159,7 @@ public class MqttPlatformProxy extends PlatformProxy {
                 }
 
                 // get command dispatch topic info
-                expression = xp.compile("//command[@name= '" + cmdName.getValue() +  "' and @component= '" + compName.getValue() + "']/dispatch-topic");
+                expression = xp.compile("//mqtt//command[@name= '" + cmdName.getValue() +  "' and @component= '" + compName.getValue() + "']/dispatch-topic");
                 NodeList list = (NodeList) expression.evaluate(document, XPathConstants.NODESET);
                 // get dispatch topic
                 Node dispatchTopic = list.item(0);
@@ -194,7 +194,7 @@ public class MqttPlatformProxy extends PlatformProxy {
                 }
 
                 // get command feedback topic info
-                expression = xp.compile("//command[@name= '" + cmdName.getValue() +  "' and @component= '" + compName.getValue() + "']/feedback-topic");
+                expression = xp.compile("//mqtt//command[@name= '" + cmdName.getValue() +  "' and @component= '" + compName.getValue() + "']/feedback-topic");
                 list = (NodeList) expression.evaluate(document, XPathConstants.NODESET);
                 // check feedback tag
                 if (list != null && list.item(0) != null) {
