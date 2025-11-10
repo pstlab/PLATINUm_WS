@@ -151,7 +151,7 @@ public class JsonMappingService {
         jnode = this.mapper.createObjectNode();
 
         // convert command token to JSON structure
-        JsonNode jToken = this.cmd2json(cmd);
+        JsonNode jToken = this.token2json(cmd.getNode());
 
         // set ID
         jnode.put("tokenId", cmd.getId());

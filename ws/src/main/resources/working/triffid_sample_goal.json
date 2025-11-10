@@ -1,0 +1,44 @@
+{
+  "goals": [
+    {
+      "component": "RescueMission",
+      "predicate": "Explore",
+      "parameters": [
+        "area1"
+      ],
+      "start": [
+        0,
+        100
+      ],
+      "end": [
+        1,
+        100
+      ],
+      "duration": [
+        1,
+        10
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "component": "RobotNavigation",
+      "predicate": "At",
+      "parameters": [
+        "home"
+      ],
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        1,
+        100
+      ],
+      "duration": [
+        1,
+        100
+      ]
+    }
+  ]
+}

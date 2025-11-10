@@ -8,7 +8,7 @@
 
     <!-- wildcard matching any type of token to dispatch -->
 
-    <command component="RobotBase" name="moveto" exclude="*">
+    <command component="RobotNavigation" name="navigateto" exclude="*">
 
         <dispatch-topic
                 name="planner/acting/dispatch"

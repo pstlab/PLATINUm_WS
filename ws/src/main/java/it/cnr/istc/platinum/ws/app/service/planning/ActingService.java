@@ -27,8 +27,11 @@ public class ActingService {
     private static final Logger logger = LoggerFactory.getLogger(PlanningService.class);
     private static final AtomicLong TASK_ID = new AtomicLong(0);
 
-    @Value("${service.acting.config.home}")
-    private String home;
+    @Value("${application.home}")
+    private String home;                                 // application home folder
+
+    @Value("${service.acting.working}")
+    private String working;                             // working directory of the acting service
 
     @Value("${service.acting.config.agent}")
     private String cfgFilePath;
@@ -49,8 +52,8 @@ public class ActingService {
      * 
      * @return
      */
-    public String getAgentHomeFolderPath() {
-        return this.home;
+    public String getAgentWorkingFolder() {
+        return this.home + this.working;
     }
 
     /**

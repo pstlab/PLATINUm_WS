@@ -238,7 +238,7 @@ public class MqttBrokerService implements MqttCallback {
                 logger.debug("Broker publishing is disabled, check application.properties");
             }
 
-        }
+        } 
         finally {
 
             // disconnect after publishing

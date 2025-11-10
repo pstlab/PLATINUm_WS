@@ -1,0 +1,10 @@
+PROBLEM TRIFFID (DOMAIN RESCUE) {
+
+    f0 <fact> RobotNavigation.position.At(?l0) AT [0, 0][0, +INF][1, +INF];
+
+    g0 <goal> RescueMission.goal.Explore(?a) AT [0, +INF][0, +INF][1, +INF];
+
+
+    ?l0 = home;
+    ?a = area1;
+}

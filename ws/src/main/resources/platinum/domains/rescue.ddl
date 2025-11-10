@@ -1,6 +1,6 @@
-DOMAIN RESCUE { 
+DOMAIN ACTING { 
 
-    TEMPORAL_MODULE tm = [0, 20], 100;
+    TEMPORAL_MODULE tm = [0, 100], 100;
 
     PAR_TYPE EnumerationParameterType area = {
         area1, area2, area3
@@ -39,15 +39,15 @@ DOMAIN RESCUE {
     }
 
     COMP_TYPE SingletonStateVariable RobotNavigationType(
-        At(location),NavigateTo(location, policy)) {
+        At(location),_NavigateTo(location, policy)) {
 
         VALUE At(?l) [1, +INF]
         MEETS {
-            NavigateTo(?d, ?p);
+            _NavigateTo(?d, ?p);
             ?d != ?l;
         }
 
-        VALUE NavigateTo(?d, ?p) [2, +INF]
+        VALUE _NavigateTo(?d, ?p) [1, 5]
         MEETS {
             At(?l);
             ?l = ?d;
@@ -61,9 +61,9 @@ DOMAIN RESCUE {
 
         VALUE Explore(?a) {
 
-            d0 RobotNavigation.position.NavigateTo(?w1, ?p1);
-            d1 RobotNavigation.position.NavigateTo(?w2, ?p2);
-            d2 RobotNavigation.position.NavigateTo(?w3, ?p3);
+            d0 RobotNavigation.position._NavigateTo(?w1, ?p1);
+            d1 RobotNavigation.position._NavigateTo(?w2, ?p2);
+            d2 RobotNavigation.position._NavigateTo(?w3, ?p3);
 
 
             CONTAINS [0, +INF] [0, +INF] d0;

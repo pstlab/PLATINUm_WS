@@ -249,7 +249,7 @@ public class PlatinumWsAppViewController implements ErrorController {
 		try {
 
             // Create the folder if it doesn't exist
-            Path uploadPath = Paths.get(this.planning.getPlannerHomeFolder());
+            Path uploadPath = Paths.get(this.planning.getPlannerWorkingFolder());
             if (!Files.exists(uploadPath)) {
                 Files.createDirectories(uploadPath);
             }
@@ -303,7 +303,7 @@ public class PlatinumWsAppViewController implements ErrorController {
 		try {
 
             // Create the folder if it doesn't exist
-            Path uploadPath = Paths.get(this.planning.getPlannerHomeFolder());
+            Path uploadPath = Paths.get(this.planning.getPlannerWorkingFolder());
             if (!Files.exists(uploadPath)) {
                 Files.createDirectories(uploadPath);
             }
@@ -382,7 +382,7 @@ public class PlatinumWsAppViewController implements ErrorController {
 		try {
 
             // Create the folder if it doesn't exist
-            Path uploadPath = Paths.get(this.acting.getAgentHomeFolderPath());
+            Path uploadPath = Paths.get(this.acting.getAgentWorkingFolder());
             if (!Files.exists(uploadPath)) {
                 Files.createDirectories(uploadPath);
             }
@@ -390,7 +390,7 @@ public class PlatinumWsAppViewController implements ErrorController {
             // Save the domain file
             Path filePath = uploadPath.resolve("model.ddl");
             file.transferTo(filePath.toFile());
-			logger.info("Upload acting model (DDL) into acting home folder  [" + this.acting.getAgentHomeFolderPath() + "]");
+			logger.info("Upload acting model (DDL) into acting home folder  [" + this.acting.getAgentWorkingFolder() + "]");
             redirectAttributes.addFlashAttribute("message",
                     "Domain Description successfully uploaded '" + file.getName() + "' to " + filePath);
 
@@ -432,7 +432,7 @@ public class PlatinumWsAppViewController implements ErrorController {
 		try {
 
             // Create the folder if it doesn't exist
-            Path uploadPath = Paths.get(this.acting.getAgentHomeFolderPath());
+            Path uploadPath = Paths.get(this.acting.getAgentWorkingFolder());
             if (!Files.exists(uploadPath)) {
                 Files.createDirectories(uploadPath);
             }
@@ -440,7 +440,7 @@ public class PlatinumWsAppViewController implements ErrorController {
             // Save the domain file
             Path filePath = uploadPath.resolve("mqtt_middleware.xml");
             file.transferTo(filePath.toFile());
-			logger.info("Upload platform mapping model (XML) into acting home folder  [" + this.acting.getAgentHomeFolderPath() + "]");
+			logger.info("Upload platform mapping model (XML) into acting home folder  [" + this.acting.getAgentWorkingFolder() + "]");
             redirectAttributes.addFlashAttribute("message",
                     "Domain Description successfully uploaded '" + file.getName() + "' to " + filePath);
 

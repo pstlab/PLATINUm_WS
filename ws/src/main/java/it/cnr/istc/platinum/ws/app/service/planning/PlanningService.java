@@ -26,11 +26,11 @@ public class PlanningService {
 
     private static final Logger logger = LoggerFactory.getLogger(PlanningService.class);
 
-    //@Autowired
-	//private JsonMappingService planMapper;        // service dealing with object mapping
+    @Value("${application.home}")
+    private String home;                        // application home folder
 
-    @Value("${service.planner.config.home}")
-	private String home;						// home folder of the planning engine
+    @Value("${service.planner.working}")
+	private String working;						// working folder of the planning engine
 
     @Value("${service.planner.config.domains}")
     private String domainFolder;                // domain folder of the planning engine
@@ -60,8 +60,8 @@ public class PlanningService {
      * 
      * @return
      */
-    public String getPlannerHomeFolder() {
-        return this.home;
+    public String getPlannerWorkingFolder() {
+        return this.home + this.working;
     }
 
     /**
@@ -85,7 +85,7 @@ public class PlanningService {
      * @return
      */
     public String getDomainFolder() {
-        return domainFolder;
+        return this.domainFolder;
     }
 
     /**
@@ -93,7 +93,7 @@ public class PlanningService {
      * @return
      */
     public String getProblemFolder() {
-        return problemFolder;
+        return this.problemFolder;
     }
 
     /**
