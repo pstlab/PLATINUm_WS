@@ -116,7 +116,7 @@
     
                 </div>
     
-                <div class="row container">
+                <div class="row mt-2">
                     <div class="col p-4 mt-4 card shadow rounded-4">
                         <h5>Specify Goal JSON</h5>
                         <p>Provide goals and facts for the acting agent. You can edit in tree or code view.</p>
@@ -133,6 +133,8 @@
                         </div>
                     </div>
 
+                </div>
+                <div class="row mt-2">
                     <div class="col p-4 mt-4 rounded-4">
 
 
@@ -330,8 +332,8 @@
 
         // --- JSONEditor options ---
         const options = {
-            mode: 'tree',
-            modes: ['tree', 'code'],
+            mode: 'code',
+            modes: ['code', 'tree'],
             schema: schema,
             onError: function (err) { alert(err.toString()); },
             onChangeJSON: function (json) {

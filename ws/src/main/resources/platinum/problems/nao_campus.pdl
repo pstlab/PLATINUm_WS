@@ -1,0 +1,13 @@
+PROBLEM NAO_CAMPUS_PROBLEM (DOMAIN NAO_CAMPUS) {
+
+	f0 <fact> NaoController.actions.Idle() AT [0, 0] [1, +INF] [1, +INF];
+	f1 <fact> KinematicMonitoring.commands.Idle() AT [0, 0] [1, +INF] [1, +INF];
+	f2 <fact> InteractionFlow.items.Idle() AT [0, 0] [1, +INF] [1, +INF];
+	f3 <fact> RehabilitationProcess.session.Idle() AT [0, 0] [1, +INF] [1, +INF];
+
+	g0 <goal> RehabilitationProcess.session.Profile(?u) AT [0, +INF] [0, +INF] [1, +INF];
+	
+	// set user ID
+	?u = u1;
+}
+

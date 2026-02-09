@@ -20,4 +20,16 @@
 
     </command>
 
+    <command component="NaoController" name="*" exclude="idle">
+
+        <dispatch-topic
+                name="planner/acting/dispatch"
+                publisher="it.cnr.istc.platinum.ws.app.service.middleware.mqtt.platform.MqttCommandPublisher" />
+
+        <feedback-topic
+                name="planner/acting/feedback"
+                delegate="it.cnr.istc.platinum.ws.app.service.middleware.mqtt.platform.MqttFeedbackListener" />
+
+    </command>
+
 </mqtt>
