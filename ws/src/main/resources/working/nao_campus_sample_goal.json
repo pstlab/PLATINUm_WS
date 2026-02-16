@@ -1,0 +1,93 @@
+{
+  "goals": [
+    {
+      "component": "RehabilitationProcess",
+      "predicate": "Profile",
+      "parameters": [
+        "u1"
+      ],
+      "start": [
+        0,
+        100
+      ],
+      "end": [
+        1,
+        100
+      ],
+      "duration": [
+        1,
+        100
+      ]
+    }
+  ],
+  "facts": [
+    {
+      "component": "NaoController",
+      "predicate": "Idle",
+      "parameters": [],
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        1,
+        100
+      ],
+      "duration": [
+        1,
+        100
+      ]
+    },
+    {
+      "component": "KinematicMonitoring",
+      "predicate": "Idle",
+      "parameters": [],
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        1,
+        100
+      ],
+      "duration": [
+        1,
+        100
+      ]
+    },
+    {
+      "component": "InteractionFlow",
+      "predicate": "Idle",
+      "parameters": [],
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        1,
+        100
+      ],
+      "duration": [
+        1,
+        100
+      ]
+    },
+    {
+      "component": "RehabilitationProcess",
+      "predicate": "Idle",
+      "parameters": [],
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        1,
+        100
+      ],
+      "duration": [
+        1,
+        100
+      ]
+    }
+  ]
+}

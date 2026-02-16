@@ -5,7 +5,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.LinkedBlockingQueue;
 
 import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken;
-import org.eclipse.paho.client.mqttv3.MqttCallback;
+import org.eclipse.paho.client.mqttv3.MqttCallbackExtended;
 import org.eclipse.paho.client.mqttv3.MqttClient;
 import org.eclipse.paho.client.mqttv3.MqttConnectOptions;
 import org.eclipse.paho.client.mqttv3.MqttException;
@@ -20,13 +20,14 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.plan.SolutionPlan;
 import it.cnr.istc.pst.platinum.control.lang.PlatformCommand;
+import jakarta.annotation.PreDestroy;
 
 
 /**
  * 
  */
 @Service
-public class MqttBrokerService implements MqttCallback {
+public class MqttBrokerService implements MqttCallbackExtended {
 
     private static final Logger logger = LoggerFactory.getLogger(MqttBrokerService.class);
 
@@ -76,15 +77,16 @@ public class MqttBrokerService implements MqttCallback {
     protected synchronized void connect() throws MqttException {
 
         // check if a client must be set  and publish flag
-        if (this.client == null && this.pFlag.trim().equalsIgnoreCase("yes")) {
+        if (this.client == null) {                  //&& this.pFlag.trim().equalsIgnoreCase("yes")) {
             // create client instance
-            this.client = new MqttClient(uri, "PLATINUm_WS");
+            this.client = new MqttClient(uri, "PLATINUm_WS_" + java.util.UUID.randomUUID());
 
             // set connection options
             MqttConnectOptions options = new MqttConnectOptions();
             options.setAutomaticReconnect(true);
-            options.setCleanSession(true);
+            options.setCleanSession(false);
             options.setConnectionTimeout(10);
+            options.setKeepAliveInterval(30);
 
             // set authentication
             options.setUserName(user);
@@ -104,6 +106,14 @@ public class MqttBrokerService implements MqttCallback {
 
     /**
      * 
+     */
+    @PreDestroy
+    protected synchronized void shutdown() {
+        disconnect();
+    }
+
+    /**
+     * 
      * @throws MqttException
      */
     protected synchronized void disconnect() {
@@ -114,7 +124,10 @@ public class MqttBrokerService implements MqttCallback {
             try {
 
                 // close connection and release resources
-                this.client.disconnect();               
+                if (this.client.isConnected()) {
+                    this.client.disconnect();
+                }
+                
                 this.client.close();
                 logger.info("MQTT connection closed");
 
@@ -138,13 +151,9 @@ public class MqttBrokerService implements MqttCallback {
      * @throws MqttException
      */
     public synchronized void testPublish(String topic) throws MqttException {
+        // establish a connection 
+        this.connect();
         
-        // check client connection
-        if (this.client == null) {
-            // establish a connection 
-            this.connect();
-        }
-
         ObjectNode node = this.mapper.createObjectNode();
         node.put("test", "Ok");
         String payload = node.toPrettyString();
@@ -165,13 +174,8 @@ public class MqttBrokerService implements MqttCallback {
      * @throws MqttException
      */
     public synchronized void publish(String topic, SolutionPlan plan) throws IOException, MqttException {
-        
-        // check client connection
-        if (this.client == null) {
-            // establish a connection 
-            this.connect();
-        }
-
+        // establish a connection 
+        this.connect();
         // check if publishing flag is active
         if (this.pFlag.trim().equalsIgnoreCase("yes")) {
 
@@ -201,39 +205,24 @@ public class MqttBrokerService implements MqttCallback {
      * @throws MqttException
      */
     public synchronized void publish(String topic, PlatformCommand cmd) throws IOException, MqttException {
+        // establish a connection 
+        this.connect();
+        // check if publishing flag is active
+        if (this.pFlag.trim().equalsIgnoreCase("yes")) {
 
-        // check client connection
-        if (this.client == null) {
-            // establish a connection 
-            this.connect();
-        }
+            // map the plan structure to a JSON structure
+            JsonNode node = this.mapper.cmd2json(cmd);
+            // create a pretty formatted JSON string
+            String payload = node.toPrettyString();
 
-        try {
+            // create mqtt message with paylod
+            MqttMessage message = new MqttMessage(payload.getBytes());
+            message.setQos(1);
+            client.publish(topic, message);
+            logger.info("Platform command published to \"" + topic + "\""); 
 
-            // check if publishing flag is active
-            if (this.pFlag.trim().equalsIgnoreCase("yes")) {
-
-                // map the plan structure to a JSON structure
-                JsonNode node = this.mapper.cmd2json(cmd);
-                // create a pretty formatted JSON string
-                String payload = node.toPrettyString();
-
-                // create mqtt message with paylod
-                MqttMessage message = new MqttMessage(payload.getBytes());
-                message.setQos(1);
-                client.publish(topic, message);
-                logger.info("Platform command published to \"" + topic + "\"");
-            
-
-            } else {
-                logger.debug("Broker publishing is disabled, check application.properties");
-            }
-
-        } 
-        finally {
-
-            // disconnect after publishing
-            this.disconnect();
+        } else {
+            logger.debug("Broker publishing is disabled, check application.properties");
         }
     }
 
@@ -245,12 +234,8 @@ public class MqttBrokerService implements MqttCallback {
      * @throws MqttException
      */
     public synchronized void subscribe(String topic, MqttMessageHandler<?> subscriber) throws MqttException  {
-
-        // check client connection
-        if (this.client == null) {
-            // establish a connection 
-            this.connect();
-        }
+        // be sure connection is estalished 
+        this.connect();
 
         // add subscriber to the queue
         if (!this.topic2handlers.containsKey(topic)) {
@@ -278,11 +263,17 @@ public class MqttBrokerService implements MqttCallback {
      */
     @Override
     public void connectionLost(Throwable cause) {
-        logger.debug("MQTT Connection lost: " + cause.getMessage());
-    
+          logger.warn("MQTT connection lost", cause);
+    }
+
+    /**
+     * 
+     */
+    @Override
+    public void connectComplete(boolean reconnect, String serverURI) {
+
         //restore subscriptions to topics
-        for (String t : this.topic2handlers.keySet()) 
-        {
+        for (String t : this.topic2handlers.keySet()) {
             try {
 
                 this.client.subscribe(t);

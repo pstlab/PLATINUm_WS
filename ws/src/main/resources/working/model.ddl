@@ -1,6 +1,6 @@
 DOMAIN ACTING { 
 
-    TEMPORAL_MODULE tm = [0, 100], 100;
+    TEMPORAL_MODULE tm = [0, 200], 100;
 
     PAR_TYPE EnumerationParameterType area = {
         area1, area2, area3
@@ -47,7 +47,7 @@ DOMAIN ACTING {
             ?d != ?l;
         }
 
-        VALUE _NavigateTo(?d, ?p) [1, 5]
+        VALUE _NavigateTo(?d, ?p) [1, 10]
         MEETS {
             At(?l);
             ?l = ?d;

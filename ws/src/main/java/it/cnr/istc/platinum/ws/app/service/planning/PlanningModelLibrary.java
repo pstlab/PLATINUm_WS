@@ -7,6 +7,8 @@ public enum PlanningModelLibrary {
 
     SATELLITE("SATELLITE", "Simple scenario taken from the paper (Cialdea et al. ActaInformatica 2016) with the coordination of the science operations of a satellite", "satellite.ddl", "satellite.pdl"),
 
+    NAO_CAMPUS("NAO CAMPUS", "Scenario entailing a social robot (NAO) to interact with patients during rehabilitation sesssions for profiling and personalized stimulation", "nao_campus.ddl", "nao_campus.pdl"),
+
     HOSPITAL("HOSPITAL", "Scenario entailing a social robot to autonomously carry out socially assistive tasks in a hospital.", "hospital.ddl", "hospital.pdl"),
     
     RESCUE("RESCUE", "First very simple scenario of a mobile robot supperting rescue missions.", "rescue.ddl", "rescue.pdl");

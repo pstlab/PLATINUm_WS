@@ -42,10 +42,12 @@ public class MqttFeedbackListener extends MqttMessageHandler<PlatformFeedback> {
     @Override
     protected PlatformFeedback handle(MqttMessage msg) throws JsonMappingException, IOException {
 
+        System.out.println(">>>> Received something!");
         // get mesage payload
         String payload = new String(msg.getPayload());
         // handle feedback message
         logger.info("Feedback message received on topic [" + this.getTopic() + "]:\n" + payload + "\n");
+        System.out.println(">>>> Feedback: " + payload);
 
         // parse payload as a JSON object
         JsonNode json = this.mapper.parse(payload);
