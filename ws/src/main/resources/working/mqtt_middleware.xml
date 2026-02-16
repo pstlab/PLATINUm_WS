@@ -11,11 +11,11 @@
     <command component="RobotNavigation" name="navigateto" exclude="*">
 
         <dispatch-topic
-                name="planner/acting/dispatch"
+                name="planner/triffid/robot/dispatch"
                 publisher="it.cnr.istc.platinum.ws.app.service.middleware.mqtt.platform.MqttCommandPublisher" />
 
         <feedback-topic
-                name="planner/acting/feedback"
+                name="planner/triffid/robot/feedback"
                 delegate="it.cnr.istc.platinum.ws.app.service.middleware.mqtt.platform.MqttFeedbackListener" />
 
     </command>
