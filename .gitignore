@@ -426,3 +426,7 @@ FodyWeavers.xsd
 
 # DOT files
 *.dot
+
+
+# PROPERTIES file
+*.properties
