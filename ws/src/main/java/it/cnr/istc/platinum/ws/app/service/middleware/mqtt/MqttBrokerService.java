@@ -43,22 +43,13 @@ public class MqttBrokerService implements MqttCallback {
     private String pFlag;
 
     @Value("${service.mqtt.topic.plan}")
-    private String topicSynthesis;                          // topic where to publish plans
-
-    @Value("${service.mqtt.topic.acting.goal}")
-    private String topicGoal;                               // topic where to wait for input acting goals
-
-    @Value("${service.mqtt.topic.acting.dispatch}")
-    private String topicDispatch;                           // topic where to dispatch comands for execution
-
-    @Value("${service.mqtt.topic.acting.feedback}")
-    private String topicFeedback;                                                   // topic where to wait for comamnd execution feedback
+    private String topicSynthesis;                                                                  // topic where to publish plans
 
     @Autowired
-	private JsonMappingService mapper;                                              // service dealing with object mapping
+	private JsonMappingService mapper;                                                              // service dealing with object mapping
 
     private MqttClient client;
-    private ConcurrentHashMap<String, LinkedBlockingQueue<MqttMessageHandler>> topic2handlers; // map between topics and subscribers 
+    private ConcurrentHashMap<String, LinkedBlockingQueue<MqttMessageHandler<?>>> topic2handlers;   // map between topics and subscribers 
 
     /**
      * 
@@ -253,7 +244,7 @@ public class MqttBrokerService implements MqttCallback {
      * @param subscriber
      * @throws MqttException
      */
-    public synchronized void subscribe(String topic, MqttMessageHandler subscriber) throws MqttException  {
+    public synchronized void subscribe(String topic, MqttMessageHandler<?> subscriber) throws MqttException  {
 
         // check client connection
         if (this.client == null) {
@@ -263,7 +254,7 @@ public class MqttBrokerService implements MqttCallback {
 
         // add subscriber to the queue
         if (!this.topic2handlers.containsKey(topic)) {
-            this.topic2handlers.put(topic, new LinkedBlockingQueue<MqttMessageHandler>());
+            this.topic2handlers.put(topic, new LinkedBlockingQueue<MqttMessageHandler<?>>());
         }
 
         // add subscriber
@@ -287,12 +278,20 @@ public class MqttBrokerService implements MqttCallback {
      */
     @Override
     public void connectionLost(Throwable cause) {
-        logger.warn("MQTT Connection lost: " + cause.getMessage());
+        logger.debug("MQTT Connection lost: " + cause.getMessage());
+    
+        //restore subscriptions to topics
+        for (String t : this.topic2handlers.keySet()) 
+        {
+            try {
 
-        // disconnect and clear the client
-        this.disconnect();
+                this.client.subscribe(t);
+                logger.warn("Restored subscription to topic [" + t + "]");
 
-        // TODO: restore connection and subscriptions
+            } catch (MqttException ex) {
+                logger.error("Error restoring subscriptions to topic [" + t + "]:\n" + ex.getMessage());
+            }
+        }
     }
 
     /**
@@ -302,7 +301,7 @@ public class MqttBrokerService implements MqttCallback {
     public void messageArrived(String topic, MqttMessage message) {
         logger.info("Received on topic [" + topic + "]: " + message);
         // distribute the message over all knonw interested subscribers
-        for (MqttMessageHandler handler : this.topic2handlers.get(topic)) {
+        for (MqttMessageHandler<?> handler : this.topic2handlers.get(topic)) {
             // enque message
             handler.enqueue(message);
         }

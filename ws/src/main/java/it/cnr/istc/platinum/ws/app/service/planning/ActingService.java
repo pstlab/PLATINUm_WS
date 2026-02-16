@@ -61,7 +61,7 @@ public class ActingService {
      * @return
      */
     public String getAgentConfigFilePath() {
-        return this.cfgFilePath;
+        return this.home + this.cfgFilePath;
     }
 
     /**
@@ -87,31 +87,30 @@ public class ActingService {
      */
     public void setup(String cfgFile) throws PlannerConfigurationException {
 
-
-        // check if agent was previously created 
+        // check if an acting agent is running
         if (this.agent != null) {
-            // check if the agent is not being executed
-            ActingAgentStatus status = this.agent.getStatus();
-            if (status.equals(ActingAgentStatus.RUNNING) || 
-                status.equals(ActingAgentStatus.READY) || 
-                status.equals(ActingAgentStatus.FAILURE)) {
-                
-                try {
 
-                    // stop the agent
-                    this.agent.stop();
+            try 
+            {
+                // stop running processes
+                logger.debug("Close existing running agent instance");
+                // check agent status to restore RUNNING state
+                ActingAgentStatus status = this.agent.getStatus();
+                if (status.equals(ActingAgentStatus.FAILURE)) {
+                    // clear the agent process
                     this.agent.clear();
-                    
-                } catch (InterruptedException ex) {
-                    throw new PlannerConfigurationException("Interruption while stopping the acting agent");
-
-                } catch (PlatformException ex) {
-                    throw new PlannerConfigurationException("Error while contacting the platform:\n" + ex.getMessage());
                 }
 
-            }  else {
-                // agent cannot be stopped because is performing some operation
-                throw new PlannerConfigurationException("Agent in state [" + status + "] cannot be stopped.. wait for ongoing operations to be completed");
+                // check agent to restore OFFLINE state
+                if (status.equals(ActingAgentStatus.READY) || 
+                    status.equals(ActingAgentStatus.RUNNING)) {
+                    // stop the agent process
+                    this.agent.stop();
+                }
+
+            } catch (InterruptedException | PlatformException ex) {
+                // throw exception for the moment
+                throw new PlannerConfigurationException("Interruption or platform communication issues while clearing/stopping the running acting instance:\n" + ex.getMessage());
             }
         }
 
@@ -132,7 +131,7 @@ public class ActingService {
      */
     public void setup() throws PlannerConfigurationException {
         // just call the setup using the default file
-        this.setup(this.cfgFilePath);
+        this.setup(this.getAgentConfigFilePath());
     }
 
     /**
@@ -147,10 +146,10 @@ public class ActingService {
             throw new PlannerConfigurationException("No agent setup yet. Please configure the acting agent before starting it...");
         }
 
-        try {
-
-            // get agent status
-            ActingAgentStatus status = this.agent.getStatus();
+        // get agent status
+        ActingAgentStatus status = this.agent.getStatus();
+        try 
+        {
             // check if start is really necessary 
             if (status.equals(ActingAgentStatus.OFFLINE)) {
 
@@ -164,6 +163,7 @@ public class ActingService {
             } else {
 
                 // agent already running and ready to receive goals
+                logger.warn("Agent running and already initialized");
                 throw new PlannerConfigurationException("Agent running and already initialized");
             }
 
@@ -171,17 +171,27 @@ public class ActingService {
             
             try {
 
-                logger.error("Error while starting the agent... clear agent and throw exception");
-                // stop agent
-                this.agent.stop();
+                // clear the status of the agent
+                logger.warn("Error while starting the agent.");
+                // check agent status
+                if (status.equals(ActingAgentStatus.FAILURE)) {
+                    // clear the agent process
+                    this.agent.clear();
+                }
+
+                // check agent to restore OFFLINE state
+                if (status.equals(ActingAgentStatus.READY) || 
+                    status.equals(ActingAgentStatus.RUNNING)) {
+                    // stop the agent process
+                    this.agent.stop();
+                }
+
             } catch(PlatformException exx) {
                 logger.warn("Error while contacting the platform:\n" + exx.getMessage());
             }
 
-            // clear agent configuration
-            this.agent.clear();
             // throw exception
-            throw new PlannerConfigurationException(ex.getMessage());
+            throw new PlannerConfigurationException("Error while starting the agent:\n" + ex.getMessage());
         }
     }
 
@@ -196,24 +206,40 @@ public class ActingService {
         if (this.agent == null) {
             throw new PlannerConfigurationException("No agent setup yet. Please configure the acting agent before stopping it...");
         }
+        
+        // get agent status
+        ActingAgentStatus status = this.agent.getStatus();
+        try 
+        {
+            // check failure state for clearing data
+            if (status.equals(ActingAgentStatus.FAILURE)) {
+                // clear the agent process
+                this.agent.clear();
+            }
 
-       try {
 
-            // get agent status
-            ActingAgentStatus status = this.agent.getStatus();
             // check agent status
             if (status.equals(ActingAgentStatus.RUNNING) || 
-                status.equals(ActingAgentStatus.READY) || 
-                status.equals(ActingAgentStatus.FAILURE)) {
+                status.equals(ActingAgentStatus.READY)) {
 
                 // stop acting agent process
                 this.agent.stop();
+
+            } else {
+
+                // throw exception to 
+                logger.debug("Agent currently in execution, cannot be stopped");
+                throw new PlannerConfigurationException("Agent currently in execution, cannot be stopped");
             }
 
        } catch (PlatformException ex) {
             // issue contacting the platform
             logger.warn("Error while contacting the platform:\n" + ex.getMessage());
             throw new PlannerConfigurationException("Error while contacting the platform:\n" + ex.getMessage());
+
+       } finally {
+            // clear agent data structure
+            this.agent = null;
        }
     }       
 

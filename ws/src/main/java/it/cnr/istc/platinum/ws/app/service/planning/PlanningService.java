@@ -77,7 +77,7 @@ public class PlanningService {
      * @return
      */
     public String getDomainDescriptionFile() {
-        return this.ddl;
+        return this.home + this.ddl;
     }
 
     /**
@@ -85,7 +85,7 @@ public class PlanningService {
      * @return
      */
     public String getDomainFolder() {
-        return this.domainFolder;
+        return this.home + this.domainFolder;
     }
 
     /**
@@ -93,7 +93,7 @@ public class PlanningService {
      * @return
      */
     public String getProblemFolder() {
-        return this.problemFolder;
+        return this.home + this.problemFolder;
     }
 
     /**
@@ -109,7 +109,7 @@ public class PlanningService {
      * @return
      */
     public String getProblemDescriptionFile() {
-        return this.pdl;
+        return this.home + this.pdl;
     }
 
     /**

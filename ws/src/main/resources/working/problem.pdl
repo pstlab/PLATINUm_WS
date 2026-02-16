@@ -1,10 +1,14 @@
-PROBLEM TRIFFID (DOMAIN RESCUE) {
+PROBLEM NAO_CAMPUS_PROBLEM (DOMAIN NAO_CAMPUS) {
 
-    f0 <fact> RobotNavigation.position.At(?l0) AT [0, 0][0, +INF][1, +INF];
+	f0 <fact> NaoInteraction.actions.Idle() AT [0, 0] [1, +INF] [1, +INF];
+	f1 <fact> KinematicMonitoring.commands.Idle() AT [0, 0] [1, +INF] [1, +INF];
+	f2 <fact> InteractionFlow.items.Idle() AT [0, 0] [1, +INF] [1, +INF];
+	f3 <fact> RehabilitationProcess.session.Idle() AT [0, 0] [1, +INF] [1, +INF];
 
-    g0 <goal> RescueMission.goal.Explore(?a) AT [0, +INF][0, +INF][1, +INF];
+	g0 <goal> RehabilitationProcess.session.Profile(?u) AT [0, +INF] [0, +INF] [1, +INF];
+	
+	// set user ID
+	?u = 1;
 
-
-    ?l0 = home;
-    ?a = area1;
 }
+
