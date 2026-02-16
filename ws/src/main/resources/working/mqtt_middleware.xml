@@ -6,13 +6,14 @@
         name="planner/acting/goal"
         delegate="it.cnr.istc.platinum.ws.app.service.middleware.mqtt.platform.MqttGoalListener" />
 
+
     <!-- wildcard matching any type of token to dispatch -->
 
     <command component="RobotNavigation" name="navigateto" exclude="*">
 
         <dispatch-topic
                 name="planner/triffid/robot/dispatch"
-                publisher="it.cnr.istc.platinum.ws.app.service.middleware.mqtt.platform.MqttCommandPublisher" />
+                delegate="it.cnr.istc.platinum.ws.app.service.middleware.mqtt.platform.MqttCommandPublisher" />
 
         <feedback-topic
                 name="planner/triffid/robot/feedback"
@@ -24,7 +25,7 @@
 
         <dispatch-topic
                 name="planner/campus/nao/dispatch"
-                publisher="it.cnr.istc.platinum.ws.app.service.middleware.mqtt.platform.MqttCommandPublisher" />
+                delegate="it.cnr.istc.platinum.ws.app.service.middleware.mqtt.platform.MqttCommandPublisher" />
 
         <feedback-topic
                 name="planner/campus/nao/feedback"
@@ -36,7 +37,7 @@
 
         <dispatch-topic
                 name="planner/campus/kinematics/dispatch"
-                publisher="it.cnr.istc.platinum.ws.app.service.middleware.mqtt.platform.MqttCommandPublisher" />
+                delegate="it.cnr.istc.platinum.ws.app.service.middleware.mqtt.platform.MqttCommandPublisher" />
 
         <feedback-topic
                 name="planner/campus/kinematics/feedback"

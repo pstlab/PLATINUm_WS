@@ -165,8 +165,8 @@ public class MqttPlatformProxy extends PlatformProxy {
                 Node dispatchTopic = list.item(0);
                 // get dispatch topic name
                 Attr dispatchTopicName = (Attr) dispatchTopic.getAttributes().getNamedItem("name");
-                // get publisher class
-                Attr publisherClass = (Attr) dispatchTopic.getAttributes().getNamedItem("publisher");
+                // get delegate class
+                Attr delegateClass = (Attr) dispatchTopic.getAttributes().getNamedItem("delegate");
 
                 // index dispatching topic by platform command
                 this.command2dispatchTopic.put(
@@ -178,7 +178,7 @@ public class MqttPlatformProxy extends PlatformProxy {
                     
                     // create publisher instance
                     Class<? extends MqttCommandPublisher> clazz = (Class<? extends MqttCommandPublisher>)
-                            Class.forName(publisherClass.getValue().trim());
+                            Class.forName(delegateClass.getValue().trim());
                         
                     // get empty constructor
                     Constructor<? extends MqttCommandPublisher> c = clazz.getDeclaredConstructor();
@@ -204,7 +204,7 @@ public class MqttPlatformProxy extends PlatformProxy {
                     // get feedback topic name
                     Attr feedbackTopicName = (Attr) feedbackTopic.getAttributes().getNamedItem("name");
                     // get delegate class
-                    Attr delegateClass = (Attr) feedbackTopic.getAttributes().getNamedItem("delegate");
+                    delegateClass = (Attr) feedbackTopic.getAttributes().getNamedItem("delegate");
 
                     // subscribe to topic if necessary
                     if (!this.subscribedTopics.contains(feedbackTopicName.getValue().trim().toLowerCase())) {

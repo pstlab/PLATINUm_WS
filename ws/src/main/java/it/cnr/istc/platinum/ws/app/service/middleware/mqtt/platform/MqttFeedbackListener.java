@@ -34,6 +34,7 @@ public class MqttFeedbackListener extends MqttMessageHandler<PlatformFeedback> {
      */
     protected MqttFeedbackListener() {
         super();
+        logger.info(">>>> MqttFeedbackListener created!");
     }
 
     /**
@@ -42,7 +43,7 @@ public class MqttFeedbackListener extends MqttMessageHandler<PlatformFeedback> {
     @Override
     protected PlatformFeedback handle(MqttMessage msg) throws JsonMappingException, IOException {
 
-        System.out.println(">>>> Received something!");
+        logger.info(">>>> Received something!");
         // get mesage payload
         String payload = new String(msg.getPayload());
         // handle feedback message

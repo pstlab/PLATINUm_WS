@@ -47,7 +47,7 @@ DOMAIN ACTING {
             ?d != ?l;
         }
 
-        VALUE _NavigateTo(?d, ?p) [1, 10]
+        VALUE _NavigateTo(?d, ?p) [1, 20]
         MEETS {
             At(?l);
             ?l = ?d;
