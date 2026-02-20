@@ -1,44 +1,44 @@
-{
-  "goals": [
-    {
-      "component": "RescueMission",
-      "predicate": "Explore",
-      "parameters": [
-        "area1"
-      ],
-      "start": [
-        0,
-        200
-      ],
-      "end": [
-        1,
-        200
-      ],
-      "duration": [
-        1,
-        200
-      ]
-    }
-  ],
-  "facts": [
-    {
-      "component": "RobotNavigation",
-      "predicate": "At",
-      "parameters": [
-        "home"
-      ],
-      "start": [
-        0,
-        0
-      ],
-      "end": [
-        1,
-        200
-      ],
-      "duration": [
-        1,
-        200
-      ]
-    }
-  ]
-}
+  {
+    "goals": [
+      {
+        "component": "RescueMission",
+        "predicate": "Explore",
+        "parameters": [
+          "area1"
+        ],
+        "start": [
+          0,
+          10000
+        ],
+        "end": [
+          1,
+          10000
+        ],
+        "duration": [
+          1,
+          10000
+        ]
+      }
+    ],
+    "facts": [
+      {
+        "component": "RobotNavigation",
+        "predicate": "At",
+        "parameters": [
+          "home"
+        ],
+        "start": [
+          0,
+          0
+        ],
+        "end": [
+          1,
+          10000
+        ],
+        "duration": [
+          1,
+          10000
+        ]
+      }
+    ]
+  }
