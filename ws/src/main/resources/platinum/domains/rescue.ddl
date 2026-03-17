@@ -1,84 +1,253 @@
-DOMAIN ACTING { 
+DOMAIN RESCUE { 
 
-    TEMPORAL_MODULE tm = [0, 10000], 100;
+    TEMPORAL_MODULE tm = [0, 200], 100;
 
+    // areas mapped to list of locations 
     PAR_TYPE EnumerationParameterType area = {
         area1, area2, area3
     };
 
+    // known locations with coordinates
     PAR_TYPE EnumerationParameterType location = {
-        home, waypoint1, waypoint2, waypoint3, waypoint4
+        home, recharge, 
+        waypoint1, waypoint2, waypoint3,   // area1
+        waypoint4, waypoint5, waypoint6    // area2
     };
 
-    PAR_TYPE EnumerationParameterType human = {
-        victim1, victim2
+    // type of objects expected to be found in the environment
+    PAR_TYPE EnumerationParameterType object = {
+        human, hazard, building, unknown
     };
 
-    PAR_TYPE EnumerationParameterType policy = {
-        exploration, optimized, followme, safety
-    };
-
-    COMP_TYPE SingletonStateVariable RescueMissionType(
-        Idle(), Explore(area), Rescue(human)) {
-
-        VALUE Idle() [1, +INF]
-        MEETS {
-            Explore(?a);
-            Rescue(?h);
-        }
-
-        VALUE Explore(?a) [5, +INF]
-        MEETS {
-            Idle();
-        }
-
-        VALUE Rescue(?h) [10, +INF]
-        MEETS {
-            Idle();
-        }
-    }
-
-    COMP_TYPE SingletonStateVariable RobotNavigationType(
-        At(location),_NavigateTo(location, policy)) {
+    COMP_TYPE SingletonStateVariable HumanResourceType(
+        At(location),
+        Rescue(object, location),
+        Search(area),
+        Medical(object, location),
+        Stabilization(object, location)
+    ) {
 
         VALUE At(?l) [1, +INF]
         MEETS {
-            _NavigateTo(?d, ?p);
-            ?d != ?l;
+            Rescue(?h, ?l);
+            Search(?a);
+            Medical(?h, ?l);
+            Stabilization(?o, ?l);
         }
 
-        VALUE _NavigateTo(?d, ?p) [1, 200]
+        VALUE Rescue(?h, ?l) [5, 20]
+        MEETS {
+            At(?l0);
+            ?l0 = ?l;
+        }
+
+        VALUE Search(?a) [1, +INF]
         MEETS {
             At(?l);
-            ?l = ?d;
+        }
+
+        VALUE Medical(?h, ?l) [1, +INF]
+        MEETS { 
+            At(?l);
+        }
+
+        VALUE Stabilization(?o, ?l) [1, +INF]
+        MEETS {
+            At(?l0);
+            ?l0 = ?l;
         }
     }
 
-    COMPONENT RescueMission {FLEXIBLE goal(functional)} : RescueMissionType;
-    COMPONENT RobotNavigation {FLEXIBLE position(primitive)} : RobotNavigationType;
+    COMP_TYPE SingletonStateVariable AerialVehicleType(
+        At(location),
+        _NavigateTo(location),
+        _Inspect(object, location)
+    ) {
 
-    SYNCHRONIZE RescueMission.goal {
+        VALUE At(?l) [1, +INF]
+        MEETS {
+            _NavigateTo(?l);
+            _Inspect(?o, ?l);
+        }
 
-        VALUE Explore(?a) {
+        VALUE _NavigateTo(?l) [8, 100]
+        MEETS {
+            At(?l0);
+            ?l0 = ?l;
+        }
 
-            d0 RobotNavigation.position._NavigateTo(?w1, ?p1);
-            d1 RobotNavigation.position._NavigateTo(?w2, ?p2);
-            d2 RobotNavigation.position._NavigateTo(?w3, ?p3);
+        VALUE _Inspect(?o, ?l) [1, 20]
+        MEETS {
+           At(?l0);
+           ?l0 = ?l;
+        }
+    }
+
+    COMP_TYPE SingletonStateVariable GroundVehicleType(
+        At(location),
+        _NavigateTo(location),
+        _Inspect(object, location),
+        _Approach(object, location),
+        Recharge(location)
+    ) {
+
+        VALUE At(?l) [1, +INF]
+        MEETS {
+            _NavigateTo(?l);
+            _Inspect(?o, ?l);
+            _Approach(?o, ?l);
+            Recharge(?l);
+        }
+
+        VALUE _NavigateTo(?l) [10, 100]
+        MEETS {
+            At(?l0);
+            ?l0 = ?l;
+        }
+
+        VALUE _Inspect(?o, ?l) [1, 20]
+        MEETS {
+            At(?l0);
+            ?l0 = ?l;
+        }
+
+        VALUE _Approach(?o, ?l) [8, 50]
+        MEETS {
+            At(?l0);
+            ?l0 = ?l;
+        }
+
+        VALUE Recharge(?l) [50, 100]
+        MEETS {
+            At(?l0);
+            ?l0 = ?l;
+        }
+    }
 
 
-            CONTAINS [0, +INF] [0, +INF] d0;
-            CONTAINS [0, +INF] [0, +INF] d1;
-            CONTAINS [0, +INF] [0, +INF] d2;
+    COMP_TYPE SingletonStateVariable MissionType(
+        Idle(), 
+        ExploreArea1(),
+        ExploreArea2(),
+        Search(object, area),
+        Rescue(object, location),
+        Assessment(object, location)
+    ) {
 
-            ?w1 = waypoint1;
-            ?w2 = waypoint2;
-            ?w3 = waypoint3;
+        VALUE Idle() [1, +INF]
+        MEETS {
+            ExploreArea1();
+            ExploreArea2();
+            Search(?o, ?l);
+            Rescue(?h, ?l);
+            Assessment(?o, ?l);
+        }
 
-            ?p1 = exploration;
-            ?p2 = exploration;
-            ?p3 = exploration;
+        VALUE ExploreArea1() [1, +INF]
+        MEETS {
+            Idle();
+        }
 
-            ?a = area1;
+        VALUE ExploreArea2() [1, +INF]
+        MEETS {
+            Idle();
+        }
+            
+        VALUE Search(?o, ?l) [1, +INF]
+        MEETS {
+            Idle();
+        }
+        
+        VALUE Rescue(?h, ?l) [1, +INF]
+        MEETS {
+            Idle();
+        }
+        
+        VALUE Assessment(?o, ?l) [1, +INF]
+        MEETS {
+            Idle();
+        }
+    }
+
+    COMPONENT Mission {FLEXIBLE goal(functional)} : MissionType;
+    COMPONENT GT {FLEXIBLE operations(primitive)} : HumanResourceType;
+    COMPONENT UGV {FLEXIBLE actions(primitive)} : GroundVehicleType;
+    COMPONENT UAV {FLEXIBLE tasks(primitive)} : AerialVehicleType;
+
+
+    SYNCHRONIZE Mission.goal {
+
+        VALUE Assessment(?o, ?l) {
+
+            d00 UGV.actions._NavigateTo(?wp00);
+
+            d0 UGV.actions._NavigateTo(?l0);
+            d1 UGV.actions._Approach(?o1, ?l1);
+            d2 GT.operations.Rescue(?o2, ?l2);
+
+            d00 BEFORE [0, +INF] d0;
+            d0 BEFORE [0, +INF] d1;
+
+            d1 START-START [1, +INF] d2;
+
+            ?wp00 = waypoint1;
+
+            ?l0 = ?l;
+            ?l1 = ?l;
+            ?o1 = ?o;
+
+            ?o2 = ?o;
+            ?l2 = ?l;
+        }
+
+        // area1
+        VALUE ExploreArea1() {
+
+            d0 UGV.actions._NavigateTo(?l1);
+            d1 UGV.actions._NavigateTo(?l2);
+            d2 UGV.actions._NavigateTo(?l3);
+
+            START-START [0, 0] d0;
+            d0 BEFORE [0, +INF] d1;
+            d1 BEFORE [0, +INF] d2;
+
+            // mapping of area to waypoints
+            ?l1 = waypoint1;
+            ?l2 = waypoint3;
+            ?l3 = waypoint2; 
+        }
+
+        VALUE ExploreArea1() {
+
+            d0 UAV.tasks._NavigateTo(?l1);
+            d1 UAV.tasks._NavigateTo(?l2);
+            d2 UAV.tasks._NavigateTo(?l3);
+
+            START-START [0, 0] d0;
+            d0 BEFORE [0, +INF] d1;
+            d1 BEFORE [0, +INF] d2;
+
+            // mapping of area to waypoints
+            ?l1 = waypoint1;
+            ?l2 = waypoint3;
+            ?l3 = waypoint2; 
+        }
+
+        // area2
+        VALUE ExploreArea2() {
+
+            d0 UAV.tasks._NavigateTo(?l1);
+            d1 UAV.tasks._NavigateTo(?l2);
+            d2 UAV.tasks._NavigateTo(?l3);
+
+            START-START [0, 0] d0;
+            d0 BEFORE [0, +INF] d1;
+            d1 BEFORE [0, +INF] d2;
+
+            // mapping of area to waypoints
+            ?l1 = waypoint4;
+            ?l2 = waypoint5;
+            ?l3 = waypoint6; 
         }
 
     }

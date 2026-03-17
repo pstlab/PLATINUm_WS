@@ -1,10 +1,9 @@
   {
     "goals": [
       {
-        "component": "RescueMission",
-        "predicate": "Explore",
+        "component": "Mission",
+        "predicate": "ExploreArea1",
         "parameters": [
-          "area1"
         ],
         "start": [
           0,
@@ -22,7 +21,45 @@
     ],
     "facts": [
       {
-        "component": "RobotNavigation",
+        "component": "UGV",
+        "predicate": "At",
+        "parameters": [
+          "home"
+        ],
+        "start": [
+          0,
+          0
+        ],
+        "end": [
+          1,
+          10000
+        ],
+        "duration": [
+          1,
+          10000
+        ]
+      },
+      {
+        "component": "UAV",
+        "predicate": "At",
+        "parameters": [
+          "home"
+        ],
+        "start": [
+          0,
+          0
+        ],
+        "end": [
+          1,
+          10000
+        ],
+        "duration": [
+          1,
+          10000
+        ]
+      },
+      {
+        "component": "GT",
         "predicate": "At",
         "parameters": [
           "home"

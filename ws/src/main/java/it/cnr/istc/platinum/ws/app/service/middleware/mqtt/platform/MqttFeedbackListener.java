@@ -26,7 +26,7 @@ public class MqttFeedbackListener extends MqttMessageHandler<PlatformFeedback> {
 
             PlatformFeedbackType.FAILURE,               // message code: 1 - action execution failure
 
-            PlatformFeedbackType.INTERRUPTED            // message code: 2 - action execution interrupted
+            //PlatformFeedbackType.INTERRUPTED            // message code: 2 - action execution interrupted
     };
 
     /**

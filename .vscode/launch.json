@@ -6,6 +6,13 @@
     "configurations": [
         {
             "type": "java",
+            "name": "PlatinumWsApp",
+            "request": "launch",
+            "mainClass": "it.cnr.istc.platinum.ws.app.PlatinumWsApp",
+            "projectName": "ws"
+        },
+        {
+            "type": "java",
             "name": "Current File",
             "request": "launch",
             "mainClass": "${file}"

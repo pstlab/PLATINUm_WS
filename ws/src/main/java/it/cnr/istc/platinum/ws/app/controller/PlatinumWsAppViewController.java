@@ -363,6 +363,102 @@ public class PlatinumWsAppViewController implements ErrorController {
 
 	/**
 	 * 
+	 * @return
+	 */
+	@GetMapping("/mixed")
+	public String mixed(Model model) {
+		
+		try {
+
+			// initialize JSON plan description
+			String jplan = this.mapper.createObjectNode().toPrettyString();
+			// check if the planner has been configured
+			SolutionPlan plan = this.planning.getSolutionPlan();
+			if (plan != null) {
+
+				// convert solution plan	
+				ObjectNode jnode = this.mapper.plan2json(plan);
+				// format plan object as JSON string
+				jplan = jnode.toPrettyString();
+				// add last update time properly formatted
+				SimpleDateFormat formatter = new SimpleDateFormat("HH:mm (dd-MM-YYYY)");
+				model.addAttribute("updateTime", formatter.format(this.planning.getTime()));
+			}
+			
+			// add attribute
+			model.addAttribute("plannerOutput", jplan);
+
+		} catch (IOException ex) {
+			logger.warn("Unable to parse the solution plan as JSON object " + ex.getMessage());
+			model.addAttribute("plannerOutput", "{}");
+		}
+		
+		model.addAttribute("plannerReady", this.planning.isReady());
+		model.addAttribute("page", "mixed");
+        return "mixed";
+	}
+
+	/**
+	 * 
+	 * @param redirectAttributes
+	 * @param model
+	 * @return
+	 */
+	@PostMapping("/mixed/revise")
+	public String revise(RedirectAttributes redirectAttributes, Model model) {
+
+		try {
+
+			// synthesize a valid plan
+			SolutionPlan plan = this.planning.synthesis();
+			// log plan found
+			logger.debug("Plan found:\n" + plan);
+			if (plan != null) {
+
+				// publish the plan through the broker
+				logger.debug("Publishing plan to topic \"" + this.broker.getTopicSynthesis() + "\"");
+				this.broker.publish(
+					this.broker.getTopicSynthesis(), 
+					plan);
+				
+				// format the plan as JSON string
+				String jplan = this.mapper.plan2json(plan).toPrettyString();
+				// add feedback message
+				redirectAttributes.addFlashAttribute("mReady", "Plan found and published to broker");
+				model.addAttribute("plannerOutput", jplan);
+			}
+
+		} catch (IOException | MqttException ex) {
+			logger.error("Error publishing plan through MQTT Broker: " + ex.getMessage());
+			redirectAttributes.addAttribute("mError", "Unable to publish plan to the broker: " + ex.getMessage());
+			model.addAttribute("plannerOutput", "{}");
+
+		} catch (PlannerConfigurationException ex) {
+			logger.error("Unable to setup planning process: " + ex.getMessage());
+			redirectAttributes.addFlashAttribute("mError", "Unable to setup planning process: " + ex.getMessage());
+			model.addAttribute("plannerOutput", "{}");
+
+		} catch (NoSolutionFoundException ex) {
+
+			logger.warn("Unable to find a valid plan " + ex.getMessage());
+			redirectAttributes.addFlashAttribute("mWarn", "Unable to find a valid plan: " + ex.getMessage());
+			model.addAttribute("plannerOutput", "{}");
+
+		} catch (PlanMarchalingException ex) {
+			logger.warn("Unable to convert plan to valid JSON: " + ex.getMessage());
+			redirectAttributes.addFlashAttribute("mWarn", "Unable to convert plan to valid JSON");
+			model.addAttribute("plannerOutput", "{}");
+		}
+
+		// set attribute
+		model.addAttribute("plannerReady", this.planning.isReady());
+		model.addAttribute("page", "mixed");
+        return "mixed";
+	}
+
+
+	/**
+	 * 
 	 * @param file
 	 * @param redirectAttributes
 	 * @param model

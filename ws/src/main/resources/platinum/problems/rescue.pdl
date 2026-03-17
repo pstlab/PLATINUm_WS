@@ -1,10 +1,24 @@
 PROBLEM TRIFFID (DOMAIN RESCUE) {
 
-    f0 <fact> RobotNavigation.position.At(?l0) AT [0, 0][0, +INF][1, +INF];
 
-    g0 <goal> RescueMission.goal.Explore(?a) AT [0, +INF][0, +INF][1, +INF];
+    f0 <fact> UGV.actions.At(?l0) AT [0, 0] [0, +INF] [1, +INF];
+    f1 <fact> UAV.tasks.At(?l1) AT [0, 0] [0, +INF] [1, +INF];
+    f2 <fact> GT.operations.At(?l2) AT [0, 0] [0, +INF] [1, +INF];
+    //f3 <fact> Mission.goal.Idle() AT [0, 0] [0, +INF] [1, +INF];
 
+    //g0 <goal> Mission.goal.ExploreArea1() AT [0, +INF] [0, +INF] [1, +INF];
+    g1 <goal> Mission.goal.ExploreArea2() AT [0, +INF] [0, +INF] [1, +INF];
+    g2 <goal> Mission.goal.Assessment(?og2, ?lg2) AT [0, +INF] [0, +INF] [1, +INF];
 
+    g1 BEFORE [11, +INF] g2;
+
+    // bind goal parameters
+    ?og2 = human;
+    ?lg2 = waypoint4;
+
+    // set initial positions
     ?l0 = home;
-    ?a = area1;
+    ?l1 = home;
+    ?l2 = home;
+
 }
