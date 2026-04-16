@@ -1,0 +1,12 @@
+PROBLEM TRIFFID (DOMAIN TRIFFID_INTEGRATION) {
+
+    f0 <fact> UGV.tasks.Idle() AT [0, 0] [0, +INF] [1, +INF];
+    f1 <fact> UAV.commands.Idle() AT [0, 0] [0, +INF] [1, +INF];
+    f2 <fact> Test.requests.Idle() AT [0, 0] [0, +INF] [1, +INF];
+    f3 <fact> Mission.goal.Idle() AT [0, 0] [0, +INF] [1, +INF];
+
+    g0 <goal> Test.requests.NavigateTest(?target) AT [0, +INF] [0, +INF] [1, +INF];
+
+    // set navigation target - test point1
+    ?target = tp1;
+}

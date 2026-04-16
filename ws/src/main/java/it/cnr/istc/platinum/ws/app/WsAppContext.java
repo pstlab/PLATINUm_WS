@@ -5,6 +5,7 @@ import org.springframework.beans.BeansException;
 import org.springframework.context.ApplicationContextAware;
 import org.springframework.stereotype.Component;
 
+
 /**
  * 
  */
@@ -18,7 +19,6 @@ public class WsAppContext implements ApplicationContextAware {
      */
     @Override
     public void setApplicationContext(ApplicationContext cx) throws BeansException {
-        
         context = cx;
     }
 

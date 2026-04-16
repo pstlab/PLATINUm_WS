@@ -1,12 +1,16 @@
 package it.cnr.istc.platinum.ws.app.service.planning;
 
+import java.io.IOException;
 import java.util.Date;
 
+import org.eclipse.paho.client.mqttv3.MqttException;
 import org.slf4j.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import it.cnr.istc.platinum.ws.app.service.ex.PlannerConfigurationException;
+import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.MqttBrokerService;
 import it.cnr.istc.platinum.ws.app.service.ex.PlanMarchalingException;
 import it.cnr.istc.pst.platinum.ai.deliberative.Planner;
 import it.cnr.istc.pst.platinum.ai.deliberative.PlannerBuilder;
@@ -37,6 +41,9 @@ public class PlanningService {
 
     @Value("${service.planner.config.problems}")
     private String problemFolder;               // problem folder of the planning engine
+
+    @Autowired
+    private MqttBrokerService broker;           // broker service for message publishing
 
     private String ddl;                         // path to DDL file
 
@@ -173,6 +180,26 @@ public class PlanningService {
                 this.plan = planner.plan();
                 // update time
                 this.time = new Date();
+
+                try {
+
+                    // publish plan to broker
+                    if (this.broker.connect()) {
+
+                        // publish the plan through the broker
+                        logger.debug("Publishing plan to topic \"" + this.broker.getTopicSynthesis() + "\"");
+                        this.broker.publish(
+                            this.broker.getTopicSynthesis(), 
+                            plan);
+                    }
+                    
+                } catch (MqttException | IOException ex) {
+                    logger.warn("Errrow while contacting the MQTT broker {}", ex.getMessage());
+
+                } finally {
+                    // disconnect the broker
+                    this.broker.disconnect();
+                }
 
             } catch (SynchronizationCycleException | ProblemInitializationException ex) {
                 logger.error("Unable to create a plan database structure: " + ex.getMessage());

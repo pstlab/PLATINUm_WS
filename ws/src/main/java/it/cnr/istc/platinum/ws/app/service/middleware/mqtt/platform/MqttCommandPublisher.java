@@ -53,11 +53,12 @@ public class MqttCommandPublisher {
     public void publish(PlatformCommand cmd) throws CommandMqttPublisherException {
 
         try {
+            
             // simply publish message throug the broker
             this.broker.publish(this.topic, cmd);
 
         } catch (IOException | MqttException ex) {
-            logger.debug("Error while publishing command (" +  cmd.getNode().getId() + ":" + cmd.getNode().getGroundSignature()  + ") through the MQTT broker\n" + ex.getMessage());
+            logger.warn("Error while publishing command (" +  cmd.getNode().getId() + ":" + cmd.getNode().getGroundSignature()  + ") through the MQTT broker\n" + ex.getMessage());
             throw new CommandMqttPublisherException(ex.getMessage());
         }   
     }

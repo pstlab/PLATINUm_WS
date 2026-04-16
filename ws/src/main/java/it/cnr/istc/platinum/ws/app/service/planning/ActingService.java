@@ -3,6 +3,7 @@ package it.cnr.istc.platinum.ws.app.service.planning;
 
 import java.util.concurrent.atomic.AtomicLong;
 
+import org.eclipse.paho.client.mqttv3.MqttException;
 import org.slf4j.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,11 +13,10 @@ import com.fasterxml.jackson.databind.JsonNode;
 
 import it.cnr.istc.platinum.ws.app.service.ex.PlannerConfigurationException;
 import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.JsonMappingService;
-import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.ex.SynchronizationCycleException;
+import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.MqttBrokerService;
 import it.cnr.istc.pst.platinum.control.acting.ActingAgentStatus;
 import it.cnr.istc.pst.platinum.control.acting.GoalOrientedActingAgent;
 import it.cnr.istc.pst.platinum.control.lang.AgentTaskDescription;
-import it.cnr.istc.pst.platinum.control.lang.ex.PlatformException;
 
 /**
  * 
@@ -40,6 +40,9 @@ public class ActingService {
 
     @Autowired
     private JsonMappingService mapper;
+
+    @Autowired
+    private MqttBrokerService broker;
 
     /**
      * 
@@ -90,16 +93,12 @@ public class ActingService {
         // check if an acting agent is running
         if (this.agent != null) {
 
-            try 
-            {
+            try {
+
                 // stop running processes
                 logger.debug("Close existing running agent instance");
                 // check agent status to restore RUNNING state
                 ActingAgentStatus status = this.agent.getStatus();
-                if (status.equals(ActingAgentStatus.FAILURE)) {
-                    // clear the agent process
-                    this.agent.clear();
-                }
 
                 // check agent to restore OFFLINE state
                 if (status.equals(ActingAgentStatus.READY) || 
@@ -108,16 +107,33 @@ public class ActingService {
                     this.agent.stop();
                 }
 
-            } catch (InterruptedException | PlatformException ex) {
+            } catch (InterruptedException ex) {
                 // throw exception for the moment
                 throw new PlannerConfigurationException("Interruption or platform communication issues while clearing/stopping the running acting instance:\n" + ex.getMessage());
+
+            } finally {
+
+                // disconnect from broker if necessary 
+                this.broker.disconnect();
             }
         }
 
-        // create instance
-        logger.info("Instantiate an agent on the configuration file [" + cfgFile + "]");
-        // create agent instance
-        this.agent = new GoalOrientedActingAgent(cfgFile);
+
+        try {
+
+            // connect to broker - connection is mandatory for the acting service
+            if (!this.broker.connect()) {
+                throw new PlannerConfigurationException("Error while connecting to MQTT broker instance (mandatory for acting service)");
+            }
+
+            // create instance
+            logger.info("Instantiate an agent on the configuration file [" + cfgFile + "]");
+            // create agent instance
+            this.agent = new GoalOrientedActingAgent(cfgFile);
+
+        } catch (MqttException ex) {
+            throw new PlannerConfigurationException("MQTT Connection error: " + ex.getMessage());
+        }
     }
 
 
@@ -148,36 +164,33 @@ public class ActingService {
 
         // get agent status
         ActingAgentStatus status = this.agent.getStatus();
-        try 
-        {
+        try {
+
             // check if start is really necessary 
             if (status.equals(ActingAgentStatus.OFFLINE)) {
 
                 logger.info("Start goal oriented agent on the current acting context (blocking call)");
+                
                 // start agent process - blocking call
                 this.agent.start();
                 // setup agent - blocking call
                 this.agent.initialize();
                 logger.info("Agent started and ready to receive task requets ");
 
+
             } else {
 
                 // agent already running and ready to receive goals
                 logger.warn("Agent running and already initialized");
-                throw new PlannerConfigurationException("Agent running and already initialized");
+                //throw new PlannerConfigurationException("Agent running and already initialized");
             }
 
-        } catch (PlatformException | SynchronizationCycleException ex) {
+        } catch (InterruptedException ex) {
             
             try {
 
                 // clear the status of the agent
                 logger.warn("Error while starting the agent.");
-                // check agent status
-                if (status.equals(ActingAgentStatus.FAILURE)) {
-                    // clear the agent process
-                    this.agent.clear();
-                }
 
                 // check agent to restore OFFLINE state
                 if (status.equals(ActingAgentStatus.READY) || 
@@ -186,7 +199,7 @@ public class ActingService {
                     this.agent.stop();
                 }
 
-            } catch(PlatformException exx) {
+            } catch(InterruptedException exx) {
                 logger.warn("Error while contacting the platform:\n" + exx.getMessage());
             }
 
@@ -207,37 +220,20 @@ public class ActingService {
             throw new PlannerConfigurationException("No agent setup yet. Please configure the acting agent before stopping it...");
         }
         
-        // get agent status
-        ActingAgentStatus status = this.agent.getStatus();
-        try 
-        {
-            // check failure state for clearing data
-            if (status.equals(ActingAgentStatus.FAILURE)) {
-                // clear the agent process
-                this.agent.clear();
-            }
+        try {
 
+            // stop acting agent process
+            this.agent.stop();
 
-            // check agent status
-            if (status.equals(ActingAgentStatus.RUNNING) || 
-                status.equals(ActingAgentStatus.READY)) {
-
-                // stop acting agent process
-                this.agent.stop();
-
-            } else {
-
-                // throw exception to 
-                logger.debug("Agent currently in execution, cannot be stopped");
-                throw new PlannerConfigurationException("Agent currently in execution, cannot be stopped");
-            }
-
-       } catch (PlatformException ex) {
+       } catch (InterruptedException ex) {
             // issue contacting the platform
             logger.warn("Error while contacting the platform:\n" + ex.getMessage());
             throw new PlannerConfigurationException("Error while contacting the platform:\n" + ex.getMessage());
 
        } finally {
+
+            // ensure close connection with the broker 
+            this.broker.disconnect();
             // clear agent data structure
             this.agent = null;
        }

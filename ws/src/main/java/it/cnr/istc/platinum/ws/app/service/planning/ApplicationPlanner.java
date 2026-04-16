@@ -17,8 +17,8 @@ import it.cnr.istc.pst.platinum.ai.framework.utils.log.FrameworkLoggingLevel;
 		solver = PseudoControllabilityAwareSolver.class
 )
 @FlawSelectionHeuristicsConfiguration(
-		//heuristics = HierarchicalFlawSelectionHeuristic.class
-		heuristics = ReverseHierarchicalFlawSelectionHeuristic.class
+		heuristics = HierarchicalFlawSelectionHeuristic.class
+		//heuristics = ReverseHierarchicalFlawSelectionHeuristic.class
 )
 @SearchStrategyConfiguration(
 		//strategy = StandardDeviationMinimizationSearchStrategy.class

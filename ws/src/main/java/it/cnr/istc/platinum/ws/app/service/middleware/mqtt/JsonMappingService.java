@@ -2,7 +2,10 @@ package it.cnr.istc.platinum.ws.app.service.middleware.mqtt;
 
 import java.io.IOException;
 import java.util.Map;
+import java.util.Optional;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -12,6 +15,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
+import it.cnr.istc.platinum.ws.app.service.mongo.GroundingRepositoryService;
+import it.cnr.istc.platinum.ws.app.service.mongo.SymbolGrounding;
 import it.cnr.istc.pst.platinum.ai.executive.pdb.ExecutionNode;
 import it.cnr.istc.pst.platinum.ai.framework.domain.component.Token;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.ConstraintCategory;
@@ -23,10 +28,15 @@ import it.cnr.istc.pst.platinum.control.lang.PlatformCommand;
 import it.cnr.istc.pst.platinum.control.lang.TokenDescription;
 
 /**
- * 
+ * Service for mapping JSON structures to Java objects and vice versa.
  */
 @Service
 public class JsonMappingService {
+
+    private static final Logger log = LoggerFactory.getLogger(JsonMappingService.class);
+
+    @Autowired
+    private GroundingRepositoryService repository;
 
     @Autowired
     private ObjectMapper mapper;
@@ -41,7 +51,8 @@ public class JsonMappingService {
     }
     
     /**
-     * 
+     * This method converts a solution plan into a JSON structure to be sent to the client.
+     *  
      * @param plan
      * @return
      * @throws IOException
@@ -181,6 +192,9 @@ public class JsonMappingService {
 
 
     /**
+     * Method to convert a token description into a JSON structure to be sent to the client.
+     * 
+     * Eventually this mehtod can extend the JSON structure with additional application-level information about the token, e.g., the grounding of the token predicate.
      * 
      * @param node
      * @return
@@ -207,7 +221,30 @@ public class JsonMappingService {
         ArrayNode params = this.mapper.createArrayNode();
         // add parameters to the array
         for (int i = 1; i < splits.length; i++) {
-            params.add(splits[i]);
+            // get parameter
+            String symbol = splits[1];
+            params.add(symbol);
+
+            // process the parameter to check if a symbol grounding can be extracted from the repository
+            Optional<SymbolGrounding> grounding = this.repository.findBySymbol(symbol);
+            // check if any grounding has been found for the symbol
+            if (!grounding.isEmpty()) {
+
+                // get the JSON description of the symbol
+                String mappingString = grounding.get().toJsonString();
+                try {
+                    
+                    // read the json string to extract the JSON object
+                    JsonNode mappingNode = this.mapper.readTree(mappingString);
+                    // add the symbol grounding to the JSON structure of the token
+                    jnode.set("mapping", mappingNode);
+                    log.debug("Symbol grounding found for \"{}\"", symbol);
+
+                } catch (IOException e) {
+                    // handle the exception
+                    log.warn("Error while parsing the symbol grounding for \"{}\": {}", symbol, e.getMessage());
+                }
+            }
         }
 
         // set parameters
@@ -258,6 +295,7 @@ public class JsonMappingService {
     }
 
     /**
+     * Method to convert a JSON structure describing an agent task into an AgentTaskDescription object.
      * 
      * @param taskId
      * @param json
@@ -298,6 +336,7 @@ public class JsonMappingService {
     }
 
     /**
+     * Method to convert a JSON structure describing a token into a TokenDescription object.
      * 
      * @param jnode
      * @return

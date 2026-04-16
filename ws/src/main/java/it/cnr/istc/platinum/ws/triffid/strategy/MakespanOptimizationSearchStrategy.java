@@ -7,7 +7,7 @@ import it.cnr.istc.pst.platinum.ai.deliberative.solver.SearchSpaceNode;
 import it.cnr.istc.pst.platinum.ai.deliberative.strategy.SearchStrategy;
 
 /**
- * 
+ * Search strategy for optimizing the makespan of the generated plans. The strategy compares the nodes in the search space based on their estimated makespan, and in case of ties, it considers the heuristic cost of the nodes. The strategy also provides a method for pruning the search space based on a specified threshold for a domain-specific metric.
  */
 public class MakespanOptimizationSearchStrategy extends SearchStrategy {
 
@@ -42,8 +42,6 @@ public class MakespanOptimizationSearchStrategy extends SearchStrategy {
         // compare makespan 
         double mk1 = o1.getPlanMakespan()[1] + o1.getPlanHeuristicMakespan()[1];
         double mk2 = o2.getPlanMakespan()[1] + o2.getPlanHeuristicMakespan()[1];
-
-        System.out.println("mk1: [" + o1.getPlanMakespan()[0] + "  " + o1.getPlanHeuristicMakespan()[1] + " ], mk2: [" + o2.getPlanMakespan()[0] + "  " + o2.getPlanHeuristicMakespan()[1] + " ]");
 
 		// compare makespan
 		return  mk1 < mk2 ? -1 : mk1 > mk2 ? 1 :

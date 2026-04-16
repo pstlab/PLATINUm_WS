@@ -5,7 +5,6 @@ import java.util.concurrent.LinkedBlockingQueue;
 
 import org.slf4j.*;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonMappingException;
 
 import it.cnr.istc.platinum.ws.app.WsAppContext;
@@ -141,20 +140,6 @@ public abstract class MqttMessageHandler<T extends Object> implements Runnable {
                     subscribed = true;
                     logger.info("Subscription to topic [" + this.topic + "]");
                 }
-
-                /* For quick test only
-
-                    try {
-
-                        
-                        // test publishing
-                        broker.testPublish("mqtt/test");
-                        Thread.sleep(1000);
-                        
-                    } catch (MqttException ex) {
-                        logger.info(">>>> " + ex.getMessage());
-                    }
-                */
 
                 // wait for a feedback through the broker (blocking request)
                 MqttMessage msg = this.get();

@@ -8,7 +8,7 @@
 
     <!-- wildcard matching any type of token to dispatch -->
 
-    <command component="UGV" name="navigateto" exclude="*">
+    <command component="UGV" name="*" exclude="idle">
 
         <dispatch-topic
                 name="planner/triffid/robot/dispatch"
@@ -20,9 +20,7 @@
 
     </command>
 
-
-
-
+<!--
     <command component="NaoController" name="*" exclude="idle">
 
         <dispatch-topic
@@ -46,5 +44,6 @@
                 delegate="it.cnr.istc.platinum.ws.app.service.middleware.mqtt.platform.MqttFeedbackListener" />
 
     </command>
+-->
 
 </mqtt>

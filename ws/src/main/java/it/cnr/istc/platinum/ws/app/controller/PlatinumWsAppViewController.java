@@ -9,7 +9,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
-import org.eclipse.paho.client.mqttv3.MqttException;
 import org.slf4j.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.web.servlet.error.ErrorController;
@@ -29,7 +28,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import it.cnr.istc.platinum.ws.app.service.ex.PlannerConfigurationException;
 import it.cnr.istc.platinum.ws.app.service.ex.PlanMarchalingException;
 import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.JsonMappingService;
-import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.MqttBrokerService;
 import it.cnr.istc.platinum.ws.app.service.planning.PlanningService;
 import it.cnr.istc.platinum.ws.app.service.planning.ActingService;
 import it.cnr.istc.platinum.ws.app.service.planning.PlanningModelLibrary;
@@ -53,9 +51,6 @@ public class PlatinumWsAppViewController implements ErrorController {
 
 	@Autowired
 	private ActingService acting;
-
-	@Autowired
-	private MqttBrokerService broker;
 
 	/**
 	 * 
@@ -174,12 +169,6 @@ public class PlatinumWsAppViewController implements ErrorController {
 			// log plan found
 			logger.debug("Plan found:\n" + plan);
 			if (plan != null) {
-
-				// publish the plan through the broker
-				logger.debug("Publishing plan to topic \"" + this.broker.getTopicSynthesis() + "\"");
-				this.broker.publish(
-					this.broker.getTopicSynthesis(), 
-					plan);
 				
 				// format the plan as JSON string
 				String jplan = this.mapper.plan2json(plan).toPrettyString();
@@ -188,7 +177,7 @@ public class PlatinumWsAppViewController implements ErrorController {
 				model.addAttribute("plannerOutput", jplan);
 			}
 
-		} catch (IOException | MqttException ex) {
+		} catch (IOException ex) {
 			logger.error("Error publishing plan through MQTT Broker: " + ex.getMessage());
 			redirectAttributes.addAttribute("mError", "Unable to publish plan to the broker: " + ex.getMessage());
 			model.addAttribute("plannerOutput", "{}");
@@ -414,12 +403,6 @@ public class PlatinumWsAppViewController implements ErrorController {
 			// log plan found
 			logger.debug("Plan found:\n" + plan);
 			if (plan != null) {
-
-				// publish the plan through the broker
-				logger.debug("Publishing plan to topic \"" + this.broker.getTopicSynthesis() + "\"");
-				this.broker.publish(
-					this.broker.getTopicSynthesis(), 
-					plan);
 				
 				// format the plan as JSON string
 				String jplan = this.mapper.plan2json(plan).toPrettyString();
@@ -428,7 +411,7 @@ public class PlatinumWsAppViewController implements ErrorController {
 				model.addAttribute("plannerOutput", jplan);
 			}
 
-		} catch (IOException | MqttException ex) {
+		} catch (IOException ex) {
 			logger.error("Error publishing plan through MQTT Broker: " + ex.getMessage());
 			redirectAttributes.addAttribute("mError", "Unable to publish plan to the broker: " + ex.getMessage());
 			model.addAttribute("plannerOutput", "{}");
@@ -485,10 +468,20 @@ public class PlatinumWsAppViewController implements ErrorController {
 
             // Save the domain file
             Path filePath = uploadPath.resolve("model.ddl");
-            file.transferTo(filePath.toFile());
-			logger.info("Upload acting model (DDL) into acting home folder  [" + this.acting.getAgentWorkingFolder() + "]");
-            redirectAttributes.addFlashAttribute("message",
-                    "Domain Description successfully uploaded '" + file.getName() + "' to " + filePath);
+			// check file 
+			if (filePath != null && filePath.toFile() != null) {
+
+				// do file transfer
+				file.transferTo(filePath.toFile());
+				logger.info("Upload acting model (DDL) into acting home folder  [" + this.acting.getAgentWorkingFolder() + "]");
+				redirectAttributes.addFlashAttribute("message",
+						"Domain Description successfully uploaded '" + file.getName() + "' to " + filePath);
+			} else {
+
+				// warning
+				redirectAttributes.addFlashAttribute("mWarn",
+						"Unreliable backend path for transferring file '" + file.getName() + "' to " + filePath);
+			}
 
         } catch (IOException e) {
 			// error writing file
@@ -535,10 +528,19 @@ public class PlatinumWsAppViewController implements ErrorController {
 
             // Save the domain file
             Path filePath = uploadPath.resolve("mqtt_middleware.xml");
-            file.transferTo(filePath.toFile());
-			logger.info("Upload platform mapping model (XML) into acting home folder  [" + this.acting.getAgentWorkingFolder() + "]");
-            redirectAttributes.addFlashAttribute("message",
-                    "Domain Description successfully uploaded '" + file.getName() + "' to " + filePath);
+			// check file
+			if (filePath != null && filePath.toFile() != null) {
+
+				file.transferTo(filePath.toFile());
+				logger.info("Upload platform mapping model (XML) into acting home folder  [" + this.acting.getAgentWorkingFolder() + "]");
+				redirectAttributes.addFlashAttribute("message",
+						"Domain Description successfully uploaded '" + file.getName() + "' to " + filePath);
+			} else {
+				
+				// warning
+				redirectAttributes.addFlashAttribute("mWarn",
+						"Unreliable backend path for transferring file '" + file.getName() + "' to " + filePath);
+			}
 
         } catch (IOException e) {
 			// error writing file

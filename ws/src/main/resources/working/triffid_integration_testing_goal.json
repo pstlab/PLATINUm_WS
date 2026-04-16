@@ -1,0 +1,59 @@
+  {
+    "goals": [
+      {
+        "component": "Test",
+        "predicate": "ExploreTest",
+        "parameters": [
+            "ta1"
+        ],
+        "start": [
+          0,
+          10000
+        ],
+        "end": [
+          1,
+          10000
+        ],
+        "duration": [
+          1,
+          10000
+        ]
+      }
+    ],
+    "facts": [
+      {
+        "component": "UGV",
+        "predicate": "Idle",
+        "parameters": [],
+        "start": [
+          0,
+          0
+        ],
+        "end": [
+          1,
+          10000
+        ],
+        "duration": [
+          1,
+          10000
+        ]
+      },
+      {
+        "component": "UAV",
+        "predicate": "Idle",
+        "parameters": [],
+        "start": [
+          0,
+          0
+        ],
+        "end": [
+          1,
+          10000
+        ],
+        "duration": [
+          1,
+          10000
+        ]
+      }
+    ]
+  }
