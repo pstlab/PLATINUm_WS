@@ -2,28 +2,55 @@ DOMAIN TRIFFID_INTEGRATION {
 
     TEMPORAL_MODULE tm = [0, 10000], 100;
 
+    PAR_TYPE EnumerationParameterType activate = {
+        true, false
+    };
+
+    PAR_TYPE EnumerationParameterType object = {
+        something
+    };
+
+    PAR_TYPE EnumerationParameterType help = {
+        medical
+    };
+
     // symbols of detected entities
     PAR_TYPE EnumerationParameterType entity = {
         home,                   // default home location (hardcoded) 
-        f0, f1, f2, f3,          // objects perceived by the system
+        f0, f1, f2, f3,         // objects perceived by the system
         tp1, tp2, tp3, tp4,     // annotated locations for testing (points)
-        ta1, ta2, ta3, ta4     // annotated locations for testing (areas)
+        ta1, ta2, ta3, ta4,     // annotated locations for testing (areas)
+        tg0, tg1, tg2, tg3, tg4                // point in GNSS coordinates
     };
 
     COMP_TYPE SingletonStateVariable TestType(
         Idle(),
+        SimTest(),
+        IntegrationTest(),
+        FreezeActivateTest(),
+        FreezeDeactivateTest(),
         NavigateTest(entity),
-        ExploreTest(entity),
-        NavigateGNSSTest(entity),
-        ExploreGNSSTest(entity)
+        ExploreTest(entity)
     ) {
 
         VALUE Idle() [1, +INF]
         MEETS {
+            SimTest();
+            IntegrationTest();
             NavigateTest(?e);
             ExploreTest(?e);
-            NavigateGNSSTest(?e);
-            ExploreGNSSTest(?e);
+            FreezeActivateTest();
+            FreezeDeactivateTest();
+        }
+
+        VALUE SimTest() [1, +INF]
+        MEETS {
+            Idle();
+        }
+
+        VALUE IntegrationTest() [1, +INF]
+        MEETS {
+            Idle();
         }
 
         VALUE NavigateTest(?e) [1, +INF]
@@ -36,16 +63,15 @@ DOMAIN TRIFFID_INTEGRATION {
             Idle();
         }
 
-        VALUE NavigateGNSSTest(?e) [1, +INF]
+        VALUE FreezeActivateTest() [1, +INF]
         MEETS {
             Idle();
         }
 
-        VALUE ExploreGNSSTest(?e) [1, +INF]
+        VALUE FreezeDeactivateTest() [1, +INF]
         MEETS {
             Idle();
         }
-
     }
 
     COMP_TYPE SingletonStateVariable MissionType(
@@ -115,94 +141,81 @@ DOMAIN TRIFFID_INTEGRATION {
 
     COMP_TYPE SingletonStateVariable GroundVehicleType(
         Idle(), 
-        _Emergency(),
+        _Emergency(activate),
+        
         _Explore(entity),
-        _ExploreGNSS(entity),
+
         _Follow(),
-        _Freeze(),
-        _Help(), 
-        _HelpGNSS(),
+
+        _Freeze(activate),
+        
+        _Help(entity, help), 
+        
         _NavigateTo(entity), 
-        _NavigateToGNSS(entity),
-        _Retreat(), 
-        _ReturnToBase(),
-        _ReturnToBaseFetch(),
+        
+        _Retreat(activate), 
+        
+        _ReturnToBase(activate),
+        _ReturnToBaseFetch(activate, object),
+        
         _Stop()
     ) {
 
         VALUE Idle() [1, +INF]
         MEETS {
-            _Emergency();
+            _Emergency(?a);
             _Explore(?e);
-            _ExploreGNSS(?e);
             _Follow();
-            _Freeze();
-            _Help();
-            _HelpGNSS();
+            _Freeze(?a);
+            _Help(?e, ?h);
             _NavigateTo(?e);
-            _NavigateToGNSS(?e);
-            _Retreat();
-            _ReturnToBase();
-            _ReturnToBaseFetch();
+            _Retreat(?a);
+            _ReturnToBase(?a);
+            _ReturnToBaseFetch(?a, ?o);
             _Stop();
         }
 
-        VALUE _Emergency() [1, 10]
+        VALUE _Emergency(?a) [1, 10]
         MEETS {
             Idle();
         }
 
-        VALUE _Explore(?e) [50, 100]
+        VALUE _Explore(?e) [1, 1000]
         MEETS {
             Idle();
         }
 
-        VALUE _ExploreGNSS(?e) [50, 100]
+        VALUE _Follow() [1, 1000]
         MEETS {
             Idle();
         }
 
-        VALUE _Follow() [50, 100]
+        VALUE _Freeze(?a) [1, 10]
         MEETS {
             Idle();
         }
 
-        VALUE _Freeze() [1, 10]
+        VALUE _Help(?a, ?h) [1, 1000]
         MEETS {
             Idle();
         }
 
-        VALUE _Help() [50, 100]
+        VALUE _NavigateTo(?e) [1, 1000]
         MEETS {
             Idle();
         }
 
-        VALUE _HelpGNSS() [50, 100]
-        MEETS {
-            Idle();
-        }
-        
-        VALUE _NavigateTo(?e) [50, 100]
+        VALUE _Retreat(?a) [1, 10]
         MEETS {
             Idle();
         }
 
-        VALUE _NavigateToGNSS(?e) [50, 100]
+        VALUE _ReturnToBase(?a) [1, 1000]
         MEETS {
             Idle();
         }
 
-        VALUE _Retreat() [1, 20]
-        MEETS {
-            Idle();
-        }
-
-        VALUE _ReturnToBase() [50, 100]
-        MEETS {
-            Idle();
-        }
-
-        VALUE _ReturnToBaseFetch() [50, 100]
+        VALUE _ReturnToBaseFetch(?a, ?o) [1, 1000]
         MEETS {
             Idle();
         }
@@ -216,8 +229,7 @@ DOMAIN TRIFFID_INTEGRATION {
     COMP_TYPE SingletonStateVariable AerialVehicleType(
         Idle(), 
         Explore(entity),
-        NavigateTo(entity), 
-        NavigateToGNSS(entity),
+        NavigateTo(entity),
         ReturnToBase()
     ) {
 
@@ -225,7 +237,6 @@ DOMAIN TRIFFID_INTEGRATION {
         MEETS {
             Explore(?e);
             NavigateTo(?e);
-            NavigateToGNSS(?e);
             ReturnToBase();
         }
 
@@ -239,17 +250,11 @@ DOMAIN TRIFFID_INTEGRATION {
             Idle();
         }
 
-        VALUE NavigateToGNSS(?e) [60, 150]
-        MEETS {
-            Idle();
-        }
-
         VALUE ReturnToBase() [60, 150]
         MEETS {
             Idle();
         }
     }
-
 
     COMPONENT Test {FLEXIBLE requests(functional)} : TestType;
     COMPONENT Mission {FLEXIBLE goal(functional)} : MissionType;
@@ -259,16 +264,51 @@ DOMAIN TRIFFID_INTEGRATION {
 
     SYNCHRONIZE Test.requests {
 
-        // navigate request assigned to UGV
-        VALUE NavigateTest(?e) {
+        VALUE SimTest() {
 
             d0 <?> UGV.tasks.Idle();                // precondition
-            d1 UGV.tasks._NavigateTo(?target);      // effect
+            d1 UGV.tasks._NavigateTo(?p1);          // do navigate to target position
+            d2 UGV.tasks._NavigateTo(?p2);              // activate freeze
+            d3 UGV.tasks._NavigateTo(?p3);              // deactivate freeze
+        
 
             MET-BY d0;
-            EQUALS d1;
 
-            ?target = ?e;
+
+            ?p1 = tp1;
+            ?p2 = tp2;
+            ?p3 = tp3;
+        }
+
+        // navigate request assigned to UGV
+        VALUE IntegrationTest() {
+
+            d1 UGV.tasks._NavigateTo(?p1);
+            d2 UGV.tasks._NavigateTo(?p2);
+            d3 UGV.tasks._NavigateTo(?p3);
+            d4 UGV.tasks._NavigateTo(?p4);
+            
+            d1 BEFORE [0, +INF] d2;
+            d2 BEFORE [0, +INF] d3;
+            d3 BEFORE [0, +INF] d4;
+
+            ?p1 = tg2;
+            ?p2 = tg3;
+            ?p3 = tg1;
+            ?p4 = tg0;
+            
+        }
+
+        VALUE NavigateTest(?g) {
+
+            d0 <?> UGV.tasks.Idle();                // precondition
+            d1 UGV.tasks._NavigateTo(?p1);          // do navigate to target position
+
+            MET-BY d0;
+
+            d0 BEFORE [0, +INF] d1;
+            
+            ?p1 = ?g;
         }
 
         // navigate request assigned to UGV
@@ -283,32 +323,27 @@ DOMAIN TRIFFID_INTEGRATION {
             ?area = ?e;
         }
 
-        // target in GNSS coordinates
-
-        // navigate request assigned to UGV
-        VALUE NavigateGNSSTest(?e) {
+        VALUE FreezeActivateTest() {
 
             d0 <?> UGV.tasks.Idle();                // precondition
-            d1 UGV.tasks._NavigateToGNSS(?target);      // effect
+            d1 UGV.tasks._Freeze(?act);           // effect
 
             MET-BY d0;
             EQUALS d1;
 
-            ?target = ?e;
+            ?act = true;
         }
 
-        // navigate request assigned to UGV
-        VALUE ExploreGNSSTest(?e) {
+        VALUE FreezeDeactivateTest() {
 
             d0 <?> UGV.tasks.Idle();                // precondition
-            d1 UGV.tasks._ExploreGNSS(?area);      // effect
+            d1 UGV.tasks._Freeze(?act);           // effect
 
             MET-BY d0;
             EQUALS d1;
 
-            ?area = ?e;
+            ?act = false;
         }
-
     }
 
 

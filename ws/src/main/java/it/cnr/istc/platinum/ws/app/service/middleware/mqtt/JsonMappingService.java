@@ -217,8 +217,12 @@ public class JsonMappingService {
 
         // set predicate
         jnode.put("predicate", splits[0]);
+
+        // set parameter mapping list
+        ArrayNode paramMappings = this.mapper.createArrayNode();
         // set parameteres as list
         ArrayNode params = this.mapper.createArrayNode();
+
         // add parameters to the array
         for (int i = 1; i < splits.length; i++) {
             // get parameter
@@ -227,6 +231,9 @@ public class JsonMappingService {
 
             // process the parameter to check if a symbol grounding can be extracted from the repository
             Optional<SymbolGrounding> grounding = this.repository.findBySymbol(symbol);
+
+
+
             // check if any grounding has been found for the symbol
             if (!grounding.isEmpty()) {
 
@@ -236,8 +243,8 @@ public class JsonMappingService {
                     
                     // read the json string to extract the JSON object
                     JsonNode mappingNode = this.mapper.readTree(mappingString);
-                    // add the symbol grounding to the JSON structure of the token
-                    jnode.set("mapping", mappingNode);
+                    // add mapping node to the list
+                    paramMappings.add(mappingNode);
                     log.debug("Symbol grounding found for \"{}\"", symbol);
 
                 } catch (IOException e) {
@@ -249,6 +256,7 @@ public class JsonMappingService {
 
         // set parameters
         jnode.set("parameters", params);
+        jnode.set("mapping", paramMappings);
 
         // set start time interval
         ArrayNode start = this.mapper.createArrayNode();

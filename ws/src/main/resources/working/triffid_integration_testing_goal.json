@@ -2,10 +2,8 @@
     "goals": [
       {
         "component": "Test",
-        "predicate": "ExploreTest",
-        "parameters": [
-            "ta1"
-        ],
+        "predicate": "IntegrationTest",
+        "parameters": [],
         "start": [
           0,
           10000

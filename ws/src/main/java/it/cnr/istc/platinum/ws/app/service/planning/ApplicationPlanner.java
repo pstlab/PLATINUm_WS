@@ -3,7 +3,7 @@ package it.cnr.istc.platinum.ws.app.service.planning;
 import it.cnr.istc.platinum.ws.triffid.strategy.MakespanOptimizationSearchStrategy;
 import it.cnr.istc.pst.platinum.ai.deliberative.Planner;
 import it.cnr.istc.pst.platinum.ai.deliberative.heuristic.*;
-import it.cnr.istc.pst.platinum.ai.deliberative.solver.PseudoControllabilityAwareSolver;
+import it.cnr.istc.pst.platinum.ai.deliberative.solver.TimeFlexibilityAwareSolver;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.annotation.cfg.FrameworkLoggerConfiguration;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.annotation.cfg.deliberative.FlawSelectionHeuristicsConfiguration;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.annotation.cfg.deliberative.PlannerSolverConfiguration;
@@ -14,7 +14,8 @@ import it.cnr.istc.pst.platinum.ai.framework.utils.log.FrameworkLoggingLevel;
  * 
  */
 @PlannerSolverConfiguration(
-		solver = PseudoControllabilityAwareSolver.class
+		//solver = PseudoControllabilityAwareSolver.class
+		solver = TimeFlexibilityAwareSolver.class
 )
 @FlawSelectionHeuristicsConfiguration(
 		heuristics = HierarchicalFlawSelectionHeuristic.class

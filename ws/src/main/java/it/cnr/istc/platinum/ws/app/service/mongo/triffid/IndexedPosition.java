@@ -12,12 +12,13 @@ import it.cnr.istc.platinum.ws.app.service.mongo.SymbolGrounding;
 public class IndexedPosition implements SymbolGrounding {
 
     @Id
-    private String id;
+    private String id; 
 
     private String symbol;
+
     private String type;            // area or point
     private double radius;          // for area
-    private double[] coordinates;   // [lat, lon]
+    private double[] coordinates;   // coordinate data points
 
     /**
      * Create an empty position grounding with default values. 
@@ -27,12 +28,16 @@ public class IndexedPosition implements SymbolGrounding {
         this.coordinates = new double[0];
     }
 
-    public double[] getCoordinates() {
-        return coordinates;
-    }
-
     public String getId() {
         return id;
+    }
+
+    public void setId(String id) {
+        this.id = id;
+    }
+
+    public double[] getCoordinates() {
+        return coordinates;
     }
 
     public double getRadius() {
@@ -50,11 +55,7 @@ public class IndexedPosition implements SymbolGrounding {
     public void setCoordinates(double[] coordinates) {
         this.coordinates = coordinates;
     }
-
-    public void setId(String id) {
-        this.id = id;
-    }
-
+    
     public void setRadius(double radius) {
         this.radius = radius;
     }
@@ -83,46 +84,64 @@ public class IndexedPosition implements SymbolGrounding {
         if (type.equalsIgnoreCase("point-3d")) {
 
             // set coordinate x
-            sb.append("\"coordinate-x\":\"").append(this.coordinates.length > 0 ? this.coordinates[0] : 0.0).append("\",");
+            sb.append("\"coordinate-x\": ").append(this.coordinates.length > 0 ? 
+                Double.toString(this.coordinates[0]) : Double.toString(0.0))
+                .append(",");
 
             // set coordinate y
-            sb.append("\"coordinate-y\":\"").append(this.coordinates.length > 1 ? this.coordinates[1] : 0.0).append("\",");
+            sb.append("\"coordinate-y\": ").append(this.coordinates.length > 1 ? 
+                Double.toString(this.coordinates[1]) : Double.toString(0.0))
+                .append(",");
 
             // set coordinate z
-            sb.append("\"coordinate-z\":\"").append(this.coordinates.length > 2 ? this.coordinates[2] : 0.0).append("\"");
+            sb.append("\"coordinate-z\": ").append(this.coordinates.length > 2 ? 
+                Double.toString(this.coordinates[2]) : Double.toString(0.0));
 
         } else if (type.equalsIgnoreCase("point-gnss")) {
 
             // set latitude
-            sb.append("\"latitude\":\"").append(this.coordinates.length > 0 ? this.coordinates[0] : 0.0).append("\",");
+            sb.append("\"latitude\": ").append(this.coordinates.length > 0 ? 
+                this.coordinates[0] : 0.0)
+                .append(",");
 
             // set coordinate longitude
-            sb.append("\"longitude\":\"").append(this.coordinates.length > 1 ? this.coordinates[1] : 0.0).append("\"");
+            sb.append("\"longitude\": ").append(this.coordinates.length > 1 ? 
+                this.coordinates[1] : 0.0);
 
         } else if (type.equalsIgnoreCase("area")) {
 
             // set centroid coordinate x
-            sb.append("\"centroid-coordinate-x\":\"").append(this.coordinates.length > 0 ? this.coordinates[0] : 0.0).append("\",");
+            sb.append("\"centroid-coordinate-x\": ").append(this.coordinates.length > 0 ? 
+                this.coordinates[0] : 0.0)
+                .append(",");
 
             // set centroid coordinate y
-            sb.append("\"centroid-coordinate-y\":\"").append(this.coordinates.length > 1 ? this.coordinates[1] : 0.0).append("\",");
+            sb.append("\"centroid-coordinate-y\": ").append(this.coordinates.length > 1 ? 
+                this.coordinates[1] : 0.0)
+                .append(",");
 
             // set centroid coordinate z
-            sb.append("\"centroid-coordinate-z\":\"").append(this.coordinates.length > 2 ? this.coordinates[2] : 0.0).append("\",");
+            sb.append("\"centroid-coordinate-z\": ").append(this.coordinates.length > 2 ? 
+                this.coordinates[2] : 0.0)
+                .append(",");
 
             // set radius
-            sb.append("\"radius\":\"").append(this.radius).append("\"");
+            sb.append("\"radius\": ").append(this.radius);
 
         } else if (type.equalsIgnoreCase("area-gnss")) {
 
             // set centroid latitude
-            sb.append("\"centroid-latitude\":\"").append(this.coordinates.length > 0 ? this.coordinates[0] : 0.0).append("\",");
+            sb.append("\"centroid-latitude\": ").append(this.coordinates.length > 0 ? 
+                this.coordinates[0] : 0.0)
+                .append(",");
 
             // set centroid longitude
-            sb.append("\"centroid-longitude\":\"").append(this.coordinates.length > 1 ? this.coordinates[1] : 0.0).append("\",");
+            sb.append("\"centroid-longitude\": ").append(this.coordinates.length > 1 ? 
+                this.coordinates[1] : 0.0)
+                .append(",");
 
             // set radius
-            sb.append("\"radius\":\"").append(this.radius).append("\"");
+            sb.append("\"radius\": ").append(this.radius);
 
         } else {
             // nothing to specify
