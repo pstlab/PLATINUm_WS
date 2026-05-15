@@ -20,7 +20,7 @@ DOMAIN TRIFFID_INTEGRATION {
         f0, f1, f2, f3,         // objects perceived by the system
         tp1, tp2, tp3, tp4,     // annotated locations for testing (points)
         ta1, ta2, ta3, ta4,     // annotated locations for testing (areas)
-        tg0, tg1, tg2, tg3, tg4                // point in GNSS coordinates
+        tg0, tg1, tg2, tg3, tg4 // point in GNSS coordinates
     };
 
     COMP_TYPE SingletonStateVariable TestType(
@@ -296,7 +296,6 @@ DOMAIN TRIFFID_INTEGRATION {
             ?p2 = tg3;
             ?p3 = tg1;
             ?p4 = tg0;
-            
         }
 
         VALUE NavigateTest(?g) {

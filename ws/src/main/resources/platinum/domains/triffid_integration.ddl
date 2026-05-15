@@ -20,24 +20,35 @@ DOMAIN TRIFFID_INTEGRATION {
         f0, f1, f2, f3,         // objects perceived by the system
         tp1, tp2, tp3, tp4,     // annotated locations for testing (points)
         ta1, ta2, ta3, ta4,     // annotated locations for testing (areas)
-        tg1                     // point in GNSS coordinates
+        tg0, tg1, tg2, tg3, tg4 // point in GNSS coordinates
     };
 
     COMP_TYPE SingletonStateVariable TestType(
         Idle(),
-        Test(),
+        SimTest(),
+        IntegrationTest(),
+        FreezeActivateTest(),
+        FreezeDeactivateTest(),
         NavigateTest(entity),
         ExploreTest(entity)
     ) {
 
         VALUE Idle() [1, +INF]
         MEETS {
-            Test();
+            SimTest();
+            IntegrationTest();
             NavigateTest(?e);
             ExploreTest(?e);
+            FreezeActivateTest();
+            FreezeDeactivateTest();
         }
 
-        VALUE Test() [1, +INF]
+        VALUE SimTest() [1, +INF]
+        MEETS {
+            Idle();
+        }
+
+        VALUE IntegrationTest() [1, +INF]
         MEETS {
             Idle();
         }
@@ -48,6 +59,16 @@ DOMAIN TRIFFID_INTEGRATION {
         }
 
         VALUE ExploreTest(?e) [1, +INF]
+        MEETS {
+            Idle();
+        }
+
+        VALUE FreezeActivateTest() [1, +INF]
+        MEETS {
+            Idle();
+        }
+
+        VALUE FreezeDeactivateTest() [1, +INF]
         MEETS {
             Idle();
         }
@@ -243,26 +264,50 @@ DOMAIN TRIFFID_INTEGRATION {
 
     SYNCHRONIZE Test.requests {
 
-        // navigate request assigned to UGV
-        VALUE Test() {
+        VALUE SimTest() {
 
             d0 <?> UGV.tasks.Idle();                // precondition
-            d1 UGV.tasks._NavigateTo(?p1);  // do navigate to target position
-            d2 UGV.tasks._Freeze(?p2);              // activate freeze
-            d3 UGV.tasks._Freeze(?p3);              // deactivate freeze
-            d4 UGV.tasks._Explore(?p4);          // do explore area
+            d1 UGV.tasks._NavigateTo(?p1);          // do navigate to target position
+            d2 UGV.tasks._NavigateTo(?p2);              // activate freeze
+            d3 UGV.tasks._NavigateTo(?p3);              // deactivate freeze
+        
+
+            MET-BY d0;
+
+
+            ?p1 = tp1;
+            ?p2 = tp2;
+            ?p3 = tp3;
+        }
+
+        // navigate request assigned to UGV
+        VALUE IntegrationTest() {
+
+            d1 UGV.tasks._NavigateTo(?p1);
+            d2 UGV.tasks._NavigateTo(?p2);
+            d3 UGV.tasks._NavigateTo(?p3);
+            d4 UGV.tasks._NavigateTo(?p4);
+            
+            d1 BEFORE [0, +INF] d2;
+            d2 BEFORE [0, +INF] d3;
+            d3 BEFORE [0, +INF] d4;
+
+            ?p1 = tg2;
+            ?p2 = tg3;
+            ?p3 = tg1;
+            ?p4 = tg0;
+        }
+
+        VALUE NavigateTest(?g) {
+
+            d0 <?> UGV.tasks.Idle();                // precondition
+            d1 UGV.tasks._NavigateTo(?p1);          // do navigate to target position
 
             MET-BY d0;
 
             d0 BEFORE [0, +INF] d1;
-            d1 BEFORE [10, 15] d2;
-            d2 BEFORE [3, +INF] d3;
-            d3 BEFORE [0, +INF] d4;
-
-            ?p1 = tg1;
-            ?p2 = true;
-            ?p3 = false;
-            ?p4 = ta3;
+            
+            ?p1 = ?g;
         }
 
         // navigate request assigned to UGV
@@ -277,6 +322,26 @@ DOMAIN TRIFFID_INTEGRATION {
             ?area = ?e;
         }
 
-    }
+        VALUE FreezeActivateTest() {
 
+            d0 <?> UGV.tasks.Idle();                // precondition
+            d1 UGV.tasks._Freeze(?act);           // effect
+
+            MET-BY d0;
+            EQUALS d1;
+
+            ?act = true;
+        }
+
+        VALUE FreezeDeactivateTest() {
+
+            d0 <?> UGV.tasks.Idle();                // precondition
+            d1 UGV.tasks._Freeze(?act);           // effect
+
+            MET-BY d0;
+            EQUALS d1;
+
+            ?act = false;
+        }
+    }
 }
