@@ -1,14 +1,13 @@
-PROBLEM NAO_CAMPUS_PROBLEM (DOMAIN NAO_CAMPUS) {
+PROBLEM TRIFFID_PROBLEM (DOMAIN TRIFFID_KNOWLEDGE) {
 
-	f0 <fact> NaoInteraction.actions.Idle() AT [0, 0] [1, +INF] [1, +INF];
-	f1 <fact> KinematicMonitoring.commands.Idle() AT [0, 0] [1, +INF] [1, +INF];
-	f2 <fact> InteractionFlow.items.Idle() AT [0, 0] [1, +INF] [1, +INF];
-	f3 <fact> RehabilitationProcess.session.Idle() AT [0, 0] [1, +INF] [1, +INF];
+    f0 <fact> Mission.goal.Idle() AT [0, 0] [0, +INF] [1, +INF];
+    f1 <fact> Agentoperator.tasks.Idle() AT [0, 0] [0, +INF] [1, +INF];
+    f2 <fact> Agentuav.tasks.Idle() AT [0, 0] [0, +INF] [1, +INF];
+    f3 <fact> Agentugv.tasks.Idle() AT [0, 0] [0, +INF] [1, +INF];
+    f4 <fact> UGV.tasks.Idle() AT [0, 0] [0, +INF] [1, +INF];
 
-	g0 <goal> RehabilitationProcess.session.Profile(?u) AT [0, +INF] [0, +INF] [1, +INF];
-	
-	// set user ID
-	?u = 1;
+    g0 <goal> Mission.goal.Rescue(?g01) AT [0, +INF] [0, +INF] [1, +INF];
+
+    ?g01 = f3;
 
 }
-

@@ -285,17 +285,9 @@ DOMAIN TRIFFID_INTEGRATION {
 
             d1 UGV.tasks._NavigateTo(?p1);
             d2 UGV.tasks._NavigateTo(?p2);
-            d3 UGV.tasks._NavigateTo(?p3);
-            d4 UGV.tasks._NavigateTo(?p4);
-            
-            d1 BEFORE [0, +INF] d2;
-            d2 BEFORE [0, +INF] d3;
-            d3 BEFORE [0, +INF] d4;
 
             ?p1 = tg2;
-            ?p2 = tg3;
-            ?p3 = tg1;
-            ?p4 = tg0;
+            ?p2 = tp1;
         }
 
         VALUE NavigateTest(?g) {
@@ -344,6 +336,4 @@ DOMAIN TRIFFID_INTEGRATION {
             ?act = false;
         }
     }
-
-
 }

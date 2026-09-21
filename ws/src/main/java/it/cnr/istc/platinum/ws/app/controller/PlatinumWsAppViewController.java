@@ -32,8 +32,10 @@ import it.cnr.istc.platinum.ws.app.service.planning.PlanningService;
 import it.cnr.istc.platinum.ws.app.service.planning.ActingService;
 import it.cnr.istc.platinum.ws.app.service.planning.PlanningModelLibrary;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.ex.NoSolutionFoundException;
+import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.ex.SynchronizationCycleException;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.plan.SolutionPlan;
 import it.cnr.istc.pst.platinum.control.acting.ActingAgentStatus;
+import it.cnr.istc.pst.platinum.control.lang.ex.PlatformException;
 
 /**
  * View Controller - MVC Pattern
@@ -566,9 +568,10 @@ public class PlatinumWsAppViewController implements ErrorController {
 	 * @param redirectAttributes
 	 * @param model
 	 * @return
+	 * @throws PlatformException 
 	 */
 	@PostMapping("/acting/setup")
-	public String setupActingAgent(RedirectAttributes redirectAttributes, Model model) {
+	public String setupActingAgent(RedirectAttributes redirectAttributes, Model model) throws PlatformException {
 
 		try {
 
@@ -598,9 +601,11 @@ public class PlatinumWsAppViewController implements ErrorController {
 	 * @param redirectAttributes
 	 * @param model
 	 * @return
+	 * @throws SynchronizationCycleException 
+	 * @throws PlatformException 
 	 */
 	@PostMapping("/acting/start")
-	public String startActingAgent(RedirectAttributes redirectAttributes, Model model) {
+	public String startActingAgent(RedirectAttributes redirectAttributes, Model model) throws PlatformException, SynchronizationCycleException {
 
 		try {
 
@@ -630,9 +635,10 @@ public class PlatinumWsAppViewController implements ErrorController {
 	 * @param redirectAttributes
 	 * @param model
 	 * @return
+	 * @throws PlatformException 
 	 */
 	@PostMapping("/acting/stop")
-	public String stopActingAgent(RedirectAttributes redirectAttributes, Model model) {
+	public String stopActingAgent(RedirectAttributes redirectAttributes, Model model) throws PlatformException {
 
 		try {
 
@@ -668,6 +674,8 @@ public class PlatinumWsAppViewController implements ErrorController {
 		logger.info("Received goal: " + jnode.toPrettyString());
 		// bufer agent task
 		this.acting.buffer(jnode);
+
+
 		// get agent service status
 		ActingAgentStatus status = this.acting.getStatus();
 		// set attribute

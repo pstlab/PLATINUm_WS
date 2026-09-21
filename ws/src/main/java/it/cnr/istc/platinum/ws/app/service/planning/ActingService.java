@@ -14,9 +14,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 import it.cnr.istc.platinum.ws.app.service.ex.PlannerConfigurationException;
 import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.JsonMappingService;
 import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.MqttBrokerService;
+import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.ex.SynchronizationCycleException;
 import it.cnr.istc.pst.platinum.control.acting.ActingAgentStatus;
 import it.cnr.istc.pst.platinum.control.acting.GoalOrientedActingAgent;
 import it.cnr.istc.pst.platinum.control.lang.AgentTaskDescription;
+import it.cnr.istc.pst.platinum.control.lang.ex.PlatformException;
 
 /**
  * 
@@ -87,8 +89,9 @@ public class ActingService {
      * 
      * @param cfgFile
      * @throws PlannerConfigurationException
+     * @throws PlatformException 
      */
-    public void setup(String cfgFile) throws PlannerConfigurationException {
+    public void setup(String cfgFile) throws PlannerConfigurationException, PlatformException {
 
         // check if an acting agent is running
         if (this.agent != null) {
@@ -144,8 +147,9 @@ public class ActingService {
      * 
      * @param cfgFile
      * @throws PlannerConfigurationException
+     * @throws PlatformException 
      */
-    public void setup() throws PlannerConfigurationException {
+    public void setup() throws PlannerConfigurationException, PlatformException {
         // just call the setup using the default file
         this.setup(this.getAgentConfigFilePath());
     }
@@ -154,8 +158,10 @@ public class ActingService {
      * 
      * @throws InterruptedException
      * @throws PlannerConfigurationException
+     * @throws PlatformException 
+     * @throws SynchronizationCycleException 
      */
-    public void start() throws InterruptedException, PlannerConfigurationException {
+    public void start() throws InterruptedException, PlannerConfigurationException, PlatformException, SynchronizationCycleException {
 
         // check if an agent has been setup
         if (this.agent == null) {
@@ -212,8 +218,9 @@ public class ActingService {
      * 
      * @throws InterruptedException
      * @throws PlannerConfigurationException
+     * @throws PlatformException 
      */
-    public void stop() throws InterruptedException, PlannerConfigurationException {
+    public void stop() throws InterruptedException, PlannerConfigurationException, PlatformException {
 
         // check if an agent has been setup
         if (this.agent == null) {
