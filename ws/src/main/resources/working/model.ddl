@@ -30,7 +30,8 @@ DOMAIN TRIFFID_INTEGRATION {
         FreezeActivateTest(),
         FreezeDeactivateTest(),
         NavigateTest(entity),
-        ExploreTest(entity)
+        ExploreTest(entity),
+        StopTest()
     ) {
 
         VALUE Idle() [1, +INF]
@@ -41,6 +42,7 @@ DOMAIN TRIFFID_INTEGRATION {
             ExploreTest(?e);
             FreezeActivateTest();
             FreezeDeactivateTest();
+            StopTest();
         }
 
         VALUE SimTest() [1, +INF]
@@ -69,6 +71,11 @@ DOMAIN TRIFFID_INTEGRATION {
         }
 
         VALUE FreezeDeactivateTest() [1, +INF]
+        MEETS {
+            Idle();
+        }
+
+        VALUE StopTest() [1, +INF]
         MEETS {
             Idle();
         }
@@ -200,7 +207,7 @@ DOMAIN TRIFFID_INTEGRATION {
             Idle();
         }
 
-        VALUE _NavigateTo(?e) [1, 1000]
+        VALUE _NavigateTo(?e) [10, 1000]
         MEETS {
             Idle();
         }
@@ -285,9 +292,14 @@ DOMAIN TRIFFID_INTEGRATION {
 
             d1 UGV.tasks._NavigateTo(?p1);
             d2 UGV.tasks._NavigateTo(?p2);
+            d3 UGV.tasks._NavigateTo(?p3);
 
-            ?p1 = tg2;
-            ?p2 = tp1;
+            d1 BEFORE [0,+INF] d2;
+            d2 BEFORE [0,+INF] d3;
+
+            ?p1 = tg1;
+            ?p2 = tg2;
+            ?p3 = tg3;
         }
 
         VALUE NavigateTest(?g) {
@@ -334,6 +346,15 @@ DOMAIN TRIFFID_INTEGRATION {
             EQUALS d1;
 
             ?act = false;
+        }
+
+        VALUE StopTest() {
+
+            d0 <?> UGV.tasks.Idle();        // precondition
+            d1 UGV.tasks._Stop();            // effect
+
+            MET-BY d0;
+            EQUALS d1;
         }
     }
 }
