@@ -4,10 +4,10 @@
       layout:decorate="~{layout}" lang="en">
 <head><title>Home</title></head>
 <body>
-<main class="container pb-5" layout:fragment="content">
-    <header class="p-4 p-md-5 bg-light border rounded-3 mb-4">
-        <p class="text-primary fw-semibold mb-2">PLATINUm Web Service</p>
-        <h1>From planning models to coordinated execution</h1>
+<main class="container-fluid workspace-page pb-5 documentation-page" layout:fragment="content">
+    <header class="page-heading">
+        <p class="eyebrow">PLATINUm Web Service</p>
+        <h1>Application guide</h1>
         <p class="lead">Model tasks and temporal constraints, synthesize timeline-based plans, and submit goals to an acting agent through a web interface or REST API.</p>
         <p>PLATINUm-WS provides a workspace for preparing planning inputs, inspecting solutions, and connecting an acting agent to a deployment through an MQTT platform mapping. Its objective is to make planning and acting capabilities accessible to operators and external applications.</p>
         <nav class="d-flex flex-wrap gap-2" aria-label="Home page sections">
@@ -18,12 +18,12 @@
     </header>
 
     <section id="workflow" aria-labelledby="workflow-title" class="mb-5">
-        <h2 id="workflow-title">Application guide</h2>
+        <h2 id="workflow-title">Choose your workflow</h2>
         <p>A domain description (DDL) defines components, available values, and synchronization rules. A problem description (PDL) defines the facts and goals for a particular planning problem.</p>
         <div class="row g-3">
             <div class="col-md-6"><article class="card h-100"><div class="card-body">
                 <h3 class="h5">1. Write your inputs</h3>
-                <p>In Model setup, edit DDL and PDL with syntax highlighting and keyword completion. Drafts are stored in the browser. <strong>Use DDL / PDL for planning</strong> saves and selects the input on the server; <strong>Download DDL / PDL</strong> downloads local files.</p>
+                <p>In Model setup, use the forms on the left to select or upload inputs, or the editors on the right to write DDL and PDL with syntax highlighting and keyword completion. Drafts are stored in the browser. <strong>Use DDL / PDL for planning</strong> saves and selects the input on the server; <strong>Download DDL / PDL</strong> downloads local files.</p>
                 <a th:href="@{/configure} + '#model-editor'" class="btn btn-outline-primary">Write inputs</a>
             </div></article></div>
             <div class="col-md-6"><article class="card h-100"><div class="card-body">
@@ -33,7 +33,7 @@
             </div></article></div>
             <div class="col-md-6"><article class="card h-100"><div class="card-body">
                 <h3 class="h5">3. Generate and inspect a plan</h3>
-                <p>Synthesize a solution for the selected inputs and inspect the planned timelines. A generated plan describes scheduled activities; generating it does not start the acting agent.</p>
+                <p>Select Generate plan to synthesize a solution for the current inputs. Controls and timelines appear on the left; scrollable JSON details appear on the right. A generated plan describes scheduled activities; generating it does not start the acting agent.</p>
                 <a th:href="@{/plan}" class="btn btn-outline-primary">Open Planning</a>
             </div></article></div>
             <div class="col-md-6"><article class="card h-100"><div class="card-body">
@@ -43,6 +43,8 @@
             </div></article></div>
         </div>
     </section>
+
+    <p class="field-help">Information, success, warning, and error messages appear above the workspace. Use the × button to dismiss a message; this does not undo the operation or change the selected model. Hover over action buttons for a short explanation. Expand Model and platform settings in Acting when you need deployment options.</p>
 
     <section id="api" aria-labelledby="api-title" class="mb-5">
         <h2 id="api-title">REST API reference</h2>

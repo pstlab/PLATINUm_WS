@@ -10,38 +10,38 @@
 
     <div th:fragment="planningEditor" id="model-editor">
 
-        <div class="container p-4 card shadow rounded">
+        <div class="card shadow-sm app-panel">
 
-            <div class="p-2">
-                <h2 class="h4">Write domain and problem</h2><p>Edit either input below and select it for planning. You can also combine a written domain with an uploaded problem, or vice versa. Browser drafts are independent of uploaded files and predefined scenarios.</p><p id="model-editor-status" role="status" aria-live="polite"></p>
+            <div class="editor-introduction">
+                <h2 class="h5 panel-title">Domain and problem editors</h2><p>Edit either input below and select it for planning. You can also combine a written domain with an uploaded problem, or vice versa. Browser drafts are independent of uploaded files and predefined scenarios.</p><p id="model-editor-status" role="status" aria-live="polite"></p>
             </div>
 
             <div class="row">
 
                 <div class="col-12 col-xxl-6 p-2">
-                    <p>Write DDL</p>
+                    <h3 class="h6">Domain (DDL)</h3><p class="field-help">Define components, activities, and synchronization rules.</p>
 
                     <div id="editorDdl" style="height: 500px;"></div>
 
-                    <div class="row mt-2">
+                    <div class="editor-actions">
 
-                        <button id="loadDdl" th:attr="data-url=@{/api/plan/domain/write}" onclick="saveDdl()" disabled class="col m-2 btn btn-primary">Use DDL for planning</button>
+                        <button title="Save this editor content on the server and select it as the shared domain. An existing acting agent must be set up again to load changes." id="loadDdl" th:attr="data-url=@{/api/plan/domain/write}" onclick="saveDdl()" disabled class="btn btn-primary">Use DDL for planning</button>
 
-                        <button id="saveDdl" disabled class="col m-2 btn btn-success">Download DDL</button>
+                        <button title="Download the current editor text without changing the server selection" id="saveDdl" disabled class="btn btn-outline-primary">Download DDL</button>
                     </div>
 
                 </div>
 
                 <div class="col-12 col-xxl-6 p-2">
 
-                    <p>Write PDL</p>
+                    <h3 class="h6">Problem (PDL)</h3><p class="field-help">Define the facts and goals for offline planning.</p>
 
                     <div id="editorPdl" style="height: 500px;"></div>
 
-                    <div class="row mt-2">
-                        <button id="loadPdl" th:attr="data-url=@{/api/plan/problem/write}" onclick="savePdl()" disabled class="col m-2 btn btn-primary">Use PDL for planning</button>
+                    <div class="editor-actions">
+                        <button title="Save this editor content and select it as the offline planning problem. It is not automatically sent to the acting agent." id="loadPdl" th:attr="data-url=@{/api/plan/problem/write}" onclick="savePdl()" disabled class="btn btn-primary">Use PDL for planning</button>
 
-                        <button id="savePdl" disabled class="col m-2 btn btn-success">Download PDL</button>
+                        <button title="Download the current editor text without changing the server selection" id="savePdl" disabled class="btn btn-outline-primary">Download PDL</button>
                     </div>
 
                 </div>

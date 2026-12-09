@@ -33,22 +33,22 @@
       <div class="col text-center"> 
           <div th:if="${message}" class="alert alert-primary alert-dismissible fade show mt-4" role="alert">
               <span th:text="${message}"></span>
-              <button type="butscenarioIdon" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+              <button type="button" class="btn-close" data-app-dismiss="alert" aria-label="Close"></button>
           </div>
 
           <div th:if="${mReady}" class="alert alert-success alert-dismissible fade show mt-4" role="alert">
               <span th:text="${mReady}"></span>
-              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+              <button type="button" class="btn-close" data-app-dismiss="alert" aria-label="Close"></button>
           </div>
 
           <div th:if="${mError}" class="alert alert-danger alert-dismissible fade show mt-4" role="alert">
               <span th:text="${mError}"></span>
-              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+              <button type="button" class="btn-close" data-app-dismiss="alert" aria-label="Close"></button>
           </div>
 
           <div th:if="${mWarn}" class="alert alert-warning alert-dismissible fade show mt-4" role="alert">
             <span th:text="${mWarn}"></span>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-app-dismiss="alert" aria-label="Close"></button>
         </div>
       </div>
     </div>

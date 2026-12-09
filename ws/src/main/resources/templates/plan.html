@@ -15,56 +15,37 @@
 
     <header class="page-heading"><p class="eyebrow">Generate a solution</p><h1>Planning</h1><p class="lead">Synthesize a timeline-based plan from the domain and problem selected in Model setup.</p></header>
 
+<div th:replace="~{notifications :: messages}"></div>
 <div class="planning-columns">
     <section class="planning-chart-column" aria-label="Planning controls and timeline">
-            <div class="card p-3 mb-3">
+            <div class="card shadow-sm app-panel mb-3">
 
-      <div class="col">
+      <div><h2 class="h5 panel-title">Generate a plan</h2><p class="section-description">Find a schedule that satisfies the selected domain and problem. This does not start execution.</p>
 
-        <p th:if="${plannerReady}" class="text-success">✅ Planner is configured and ready.</p>
-        <p th:unless="${plannerReady}" class="text-warning">⚠️ Please configure the planner first.</p>
+        <p th:if="${plannerReady}" class="text-success">Domain and problem selected. Ready to generate a plan.</p>
+        <p th:unless="${plannerReady}" class="text-warning">Select a domain and problem in Model setup before generating a plan.</p>
 
         <form th:action="@{/plan/synthesis}" method="post">
-            <button type="submit" class="btn btn-primary"
+            <button type="submit" class="btn btn-primary" title="Run plan synthesis using the currently selected domain and problem"
                     th:if="${plannerReady}">
-                Start Planning
+                Generate plan
             </button>
         </form>
       </div>
 
-      <div class="mt-2">
-          <div th:if="${message}" class="alert alert-primary alert-dismissible fade show mt-4" role="alert">
-              <span th:text="${message}"></span>
-              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-          </div>
 
-          <div th:if="${mReady}" class="alert alert-success alert-dismissible fade show mt-4" role="alert">
-              <span th:text="${mReady}"></span>
-              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-          </div>
-
-          <div th:if="${mError}" class="alert alert-danger alert-dismissible fade show mt-4" role="alert">
-              <span th:text="${mError}"></span>
-              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-          </div>
-
-          <div th:if="${mWarn}" class="alert alert-warning alert-dismissible fade show mt-4" role="alert">
-            <span th:text="${mWarn}"></span>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-      </div>
     </div>
 
 
-        <section class="card shadow-sm p-3" aria-labelledby="planned-timelines-heading">
-            <h2 id="planned-timelines-heading" class="h5">Planned timelines</h2>
-            <p class="small text-secondary">Earliest start time projection</p>
+        <section class="card shadow-sm app-panel" aria-labelledby="planned-timelines-heading">
+            <h2 id="planned-timelines-heading" class="h5">Plan timeline</h2>
+            <p class="small text-secondary">Scheduled activities projected from their earliest start and minimum duration. Scroll to zoom; drag to explore. This chart does not show execution progress.</p>
             <p id="planning-status" role="status">Loading the latest plan…</p>
             <div id="gantt-container" hidden></div>
         </section>
     </section>
-    <aside class="card shadow-sm p-3 planning-json-column" aria-labelledby="plan-json-heading">
-        <h2 id="plan-json-heading" class="h5">Plan JSON</h2>
+    <aside class="card shadow-sm app-panel planning-json-column" aria-labelledby="plan-json-heading">
+        <h2 id="plan-json-heading" class="h5">Plan details (JSON)</h2>
         <p th:if="${plannerOutput}" class="small text-secondary">Generated <span th:text="${updateTime}"></span></p>
         <p id="plan-json-empty" th:hidden="${plannerOutput != null}" class="text-secondary">The plan JSON will appear here once a solution is available.</p>
         <pre id="jsonOutput" th:text="${plannerOutput}" th:hidden="${plannerOutput == null}" class="plan-json-output" tabindex="0" aria-label="Plan JSON"></pre>

@@ -1,4 +1,4 @@
-DOMAIN TRIFFID_INTEGRATION { 
+DOMAIN TRIFFID_KNOWLEDGE {
 
     TEMPORAL_MODULE tm = [0, 10000], 100;
 
@@ -14,167 +14,39 @@ DOMAIN TRIFFID_INTEGRATION {
         medical
     };
 
-    // symbols of detected entities
     PAR_TYPE EnumerationParameterType entity = {
-        home,                                       // default home location (hardcoded) 
-        f0, f1, f2, f3,                             // objects perceived by the system
-        tp1, tp2, tp3, tp4, tp5, tp6, tp7, tp8,      // annotated locations for testing (points)
-        ta1, ta2, ta3, ta4,                         // annotated locations for testing (areas)
-        tg1, tg2, tg3, tg4, tg5, tg6, tg7, tg8      // point in GNSS coordinates
+        f1, f10, f100, f101, f102, f103, f104, f105, f106, f107, f108, f109, f11, f110, f111, f112, f113, f114, f115, f116, f117, f118, f119, f12, f120, f121, f122, f123, f124, f125, f126, f127, f128, f129, f13, f130, f131, f132, f133, f134, f135, f136, f137, f138, f139, f14, f140, f15, f16, f17, f18, f19, f2, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f3, f30, f31, f32, f33, f34, f35, f36, f37, f38, f39, f4, f40, f41, f42, f43, f44, f45, f46, f47, f48, f49, f5, f50, f52, f53, f54, f55, f56, f57, f58, f59, f6, f60, f61, f62, f63, f64, f65, f66, f67, f68, f69, f7, f70, f71, f72, f73, f74, f75, f76, f77, f78, f79, f8, f80, f81, f82, f83, f84, f85, f86, f87, f88, f89, f9, f90, f91, f92, f93, f94, f95, f96, f97, f98, f99
     };
-
-    COMP_TYPE SingletonStateVariable TestType(
-        Idle(),
-        SimTest(),
-        IntegrationTest1(),
-        IntegrationTest2(),
-        FreezeActivateTest(),
-        FreezeDeactivateTest(),
-        NavigateTest(entity),
-        ExploreTest(entity),
-        StopTest()
-    ) {
-
-        VALUE Idle() [1, +INF]
-        MEETS {
-            SimTest();
-            IntegrationTest1();
-            IntegrationTest2();
-            NavigateTest(?e);
-            ExploreTest(?e);
-            FreezeActivateTest();
-            FreezeDeactivateTest();
-            StopTest();
-        }
-
-        VALUE SimTest() [1, +INF]
-        MEETS {
-            Idle();
-        }
-
-        VALUE IntegrationTest1() [1, +INF]
-        MEETS {
-            Idle();
-        }
-
-        VALUE IntegrationTest2() [1, +INF]
-        MEETS {
-            Idle();
-        }
-
-        VALUE NavigateTest(?e) [1, +INF]
-        MEETS {
-            Idle();
-        }
-
-        VALUE ExploreTest(?e) [1, +INF]
-        MEETS {
-            Idle();
-        }
-
-        VALUE FreezeActivateTest() [1, +INF]
-        MEETS {
-            Idle();
-        }
-
-        VALUE FreezeDeactivateTest() [1, +INF]
-        MEETS {
-            Idle();
-        }
-
-        VALUE StopTest() [1, +INF]
-        MEETS {
-            Idle();
-        }
-    }
 
     COMP_TYPE SingletonStateVariable MissionType(
         Idle(),
-        Assessment(entity),
-        Materials(entity),
-        Medical(entity),
-        Monitoring(entity),
-        Reconnaissance(entity),
-        Rescue(entity), 
-        Search(entity),
-        Stabilization(entity)
+        Rescue(entity)
     ) {
-
         VALUE Idle() [1, +INF]
         MEETS {
-            Assessment(?e);
-            Materials(?e);
-            Medical(?e);
-            Monitoring(?e);
-            Reconnaissance(?e);
             Rescue(?e);
-            Search(?e);
-            Stabilization(?e);
         }
 
-        VALUE Assessment(?e) [1, +INF]
-        MEETS {
-            Idle();
-        }
-
-        VALUE Materials(?e) [1, +INF]
-        MEETS {
-            Idle();
-        }
-
-        VALUE Medical(?e) [1, +INF]
-        MEETS {
-            Idle();
-        }
-
-        VALUE Monitoring(?e) [1, +INF]
-        MEETS {
-            Idle();
-        }
-
-        VALUE Reconnaissance(?e) [1, +INF]
-        MEETS {
-            Idle();
-        }
-        
         VALUE Rescue(?e) [1, +INF]
         MEETS {
             Idle();
         }
 
-        VALUE Search(?e) [1, +INF]
-        MEETS {
-            Idle();
-        }
-        
-        VALUE Stabilization(?e) [1, +INF]
-        MEETS {
-            Idle();
-        }
     }
 
     COMP_TYPE SingletonStateVariable GroundVehicleType(
-        Idle(), 
+        Idle(),
         _Emergency(activate),
-        
         _Explore(entity),
-
         _Follow(),
-
         _Freeze(activate),
-        
-        _Help(entity, help), 
-        
-        _NavigateTo(entity), 
-        
-        _Retreat(activate), 
-        
+        _Help(entity, help),
+        _NavigateTo(entity),
+        _Retreat(activate),
         _ReturnToBase(activate),
         _ReturnToBaseFetch(activate, object),
-        
         _Stop()
     ) {
-
         VALUE Idle() [1, +INF]
         MEETS {
             _Emergency(?a);
@@ -209,12 +81,12 @@ DOMAIN TRIFFID_INTEGRATION {
             Idle();
         }
 
-        VALUE _Help(?a, ?h) [1, 1000]
+        VALUE _Help(?e, ?h) [1, 1000]
         MEETS {
             Idle();
         }
 
-        VALUE _NavigateTo(?e) [6, 1000]
+        VALUE _NavigateTo(?e) [1, 1000]
         MEETS {
             Idle();
         }
@@ -238,155 +110,253 @@ DOMAIN TRIFFID_INTEGRATION {
         MEETS {
             Idle();
         }
+
     }
 
-    COMP_TYPE SingletonStateVariable AerialVehicleType(
-        Idle(), 
-        Explore(entity),
-        NavigateTo(entity),
-        ReturnToBase()
+    COMP_TYPE SingletonStateVariable AgentoperatorType(
+        Idle(),
+        operatorcapcogass(entity),
+        operatorcapgestcomm(entity),
+        operatorcaphumandet(entity),
+        operatorcapindnav(entity),
+        operatorcapmovobj(entity),
+        operatorcapoutnav(entity),
+        operatorcapphyass(entity),
+        operatorcapstruass(entity),
+        operatorcaptextcomm(entity),
+        operatorcapvocalcomm(entity)
     ) {
-
         VALUE Idle() [1, +INF]
         MEETS {
-            Explore(?e);
-            NavigateTo(?e);
-            ReturnToBase();
+            operatorcapcogass(?e);
+            operatorcapgestcomm(?e);
+            operatorcaphumandet(?e);
+            operatorcapindnav(?e);
+            operatorcapmovobj(?e);
+            operatorcapoutnav(?e);
+            operatorcapphyass(?e);
+            operatorcapstruass(?e);
+            operatorcaptextcomm(?e);
+            operatorcapvocalcomm(?e);
         }
 
-        VALUE Explore(?e) [60, 150]
+        VALUE operatorcapcogass(?e) [1, +INF]
         MEETS {
             Idle();
         }
 
-        VALUE NavigateTo(?e) [60, 150]
+        VALUE operatorcapgestcomm(?e) [1, +INF]
         MEETS {
             Idle();
         }
 
-        VALUE ReturnToBase() [60, 150]
+        VALUE operatorcaphumandet(?e) [1, +INF]
         MEETS {
             Idle();
         }
+
+        VALUE operatorcapindnav(?e) [1, +INF]
+        MEETS {
+            Idle();
+        }
+
+        VALUE operatorcapmovobj(?e) [1, +INF]
+        MEETS {
+            Idle();
+        }
+
+        VALUE operatorcapoutnav(?e) [1, +INF]
+        MEETS {
+            Idle();
+        }
+
+        VALUE operatorcapphyass(?e) [1, +INF]
+        MEETS {
+            Idle();
+        }
+
+        VALUE operatorcapstruass(?e) [1, +INF]
+        MEETS {
+            Idle();
+        }
+
+        VALUE operatorcaptextcomm(?e) [1, +INF]
+        MEETS {
+            Idle();
+        }
+
+        VALUE operatorcapvocalcomm(?e) [1, +INF]
+        MEETS {
+            Idle();
+        }
+
     }
 
-    COMPONENT Test {FLEXIBLE requests(functional)} : TestType;
+    COMP_TYPE SingletonStateVariable AgentuavType(
+        Idle(),
+        uavcapaernav(entity),
+        uavcapbuildingdet(entity),
+        uavcapfiredet(entity),
+        uavcaphumandet(entity)
+    ) {
+        VALUE Idle() [1, +INF]
+        MEETS {
+            uavcapaernav(?e);
+            uavcapbuildingdet(?e);
+            uavcapfiredet(?e);
+            uavcaphumandet(?e);
+        }
+
+        VALUE uavcapaernav(?e) [1, +INF]
+        MEETS {
+            Idle();
+        }
+
+        VALUE uavcapbuildingdet(?e) [1, +INF]
+        MEETS {
+            Idle();
+        }
+
+        VALUE uavcapfiredet(?e) [1, +INF]
+        MEETS {
+            Idle();
+        }
+
+        VALUE uavcaphumandet(?e) [1, +INF]
+        MEETS {
+            Idle();
+        }
+
+    }
+
+    COMP_TYPE SingletonStateVariable AgentugvType(
+        Idle(),
+        ugvcapcogass(entity),
+        ugvcapgasdet(entity),
+        ugvcaphumandet(entity),
+        ugvcapindoornav(entity),
+        ugvcapmovobj(entity),
+        ugvcapoutdoornav(entity),
+        ugvcapphyass(entity),
+        ugvcapsmokedet(entity),
+        ugvcaptelcomm(entity),
+        ugvcapvocalcomm(entity)
+    ) {
+        VALUE Idle() [1, +INF]
+        MEETS {
+            ugvcapcogass(?e);
+            ugvcapgasdet(?e);
+            ugvcaphumandet(?e);
+            ugvcapindoornav(?e);
+            ugvcapmovobj(?e);
+            ugvcapoutdoornav(?e);
+            ugvcapphyass(?e);
+            ugvcapsmokedet(?e);
+            ugvcaptelcomm(?e);
+            ugvcapvocalcomm(?e);
+        }
+
+        VALUE ugvcapcogass(?e) [1, +INF]
+        MEETS {
+            Idle();
+        }
+
+        VALUE ugvcapgasdet(?e) [1, +INF]
+        MEETS {
+            Idle();
+        }
+
+        VALUE ugvcaphumandet(?e) [1, +INF]
+        MEETS {
+            Idle();
+        }
+
+        VALUE ugvcapindoornav(?e) [1, +INF]
+        MEETS {
+            Idle();
+        }
+
+        VALUE ugvcapmovobj(?e) [1, +INF]
+        MEETS {
+            Idle();
+        }
+
+        VALUE ugvcapoutdoornav(?e) [1, +INF]
+        MEETS {
+            Idle();
+        }
+
+        VALUE ugvcapphyass(?e) [1, +INF]
+        MEETS {
+            Idle();
+        }
+
+        VALUE ugvcapsmokedet(?e) [1, +INF]
+        MEETS {
+            Idle();
+        }
+
+        VALUE ugvcaptelcomm(?e) [1, +INF]
+        MEETS {
+            Idle();
+        }
+
+        VALUE ugvcapvocalcomm(?e) [1, +INF]
+        MEETS {
+            Idle();
+        }
+
+    }
+
     COMPONENT Mission {FLEXIBLE goal(functional)} : MissionType;
+    COMPONENT Agentoperator {FLEXIBLE tasks(primitive)} : AgentoperatorType;
+    COMPONENT Agentuav {FLEXIBLE tasks(primitive)} : AgentuavType;
+    COMPONENT Agentugv {FLEXIBLE tasks(primitive)} : AgentugvType;
     COMPONENT UGV {FLEXIBLE tasks(primitive)} : GroundVehicleType;
-    COMPONENT UAV {FLEXIBLE commands(primitive)} : AerialVehicleType;
 
+    SYNCHRONIZE Mission.goal {
+        VALUE Rescue(?e) {
+            d1 Agentoperator.tasks.operatorcapphyass(?p1);
+            d2 Agentoperator.tasks.operatorcapcogass(?p2);
 
-    SYNCHRONIZE Test.requests {
+            CONTAINS [0, +INF] [0, +INF] d1;
+            CONTAINS [0, +INF] [0, +INF] d2;
+            d1 BEFORE [0, +INF] d2;
 
-        VALUE SimTest() {
-
-            d0 <?> UGV.tasks.Idle();                // precondition
-            d1 UGV.tasks._NavigateTo(?p1);          // do navigate to target position
-            d2 UGV.tasks._NavigateTo(?p2);              // activate freeze
-            d3 UGV.tasks._NavigateTo(?p3);              // deactivate freeze
-        
-
-            MET-BY d0;
-
-
-            ?p1 = tp1;
-            ?p2 = tp2;
-            ?p3 = tp3;
+            ?p1 = ?e;
+            ?p2 = ?e;
         }
 
-        // navigate request assigned to UGV
-        VALUE IntegrationTest1() {
+        VALUE Rescue(?e) {
+            d1 Agentugv.tasks.ugvcapphyass(?p1);
+            d2 Agentugv.tasks.ugvcapcogass(?p2);
 
-            d1 UGV.tasks._NavigateTo(?p1);
-            d2 UGV.tasks._NavigateTo(?p2);
-            
-            d1 BEFORE [0,+INF] d2;
+            CONTAINS [0, +INF] [0, +INF] d1;
+            CONTAINS [0, +INF] [0, +INF] d2;
+            d1 BEFORE [0, +INF] d2;
 
-            ?p1 = tp3;
-            ?p2 = tp2;
+            ?p1 = ?e;
+            ?p2 = ?e;
         }
 
-        VALUE IntegrationTest2() {
+    }
 
-            d1 UGV.tasks._NavigateTo(?p1);
-            d2 UGV.tasks._NavigateTo(?p2);
-            d3 UGV.tasks._NavigateTo(?p3);
-            d4 UGV.tasks._NavigateTo(?p4);
+    SYNCHRONIZE Agentugv.tasks {
+        VALUE ugvcapcogass(?e) {
+            c1 UGV.tasks._NavigateTo(?p1);
 
-            d5 UGV.tasks._NavigateTo(?p5);
-            d6 UGV.tasks._NavigateTo(?p6);
-            d7 UGV.tasks._NavigateTo(?p7);
+            MET-BY c1;
 
-            
-            d1 BEFORE [0,+INF] d2;
-            d2 BEFORE [0,+INF] d3;
-            d3 BEFORE [0,+INF] d4;
-            d4 BEFORE [0,+INF] d5;
-            d5 BEFORE [0,+INF] d6;
-            d6 BEFORE [0,+INF] d7;
-
-            ?p1 = tp3;
-            ?p2 = tp4;
-            ?p3 = tp5;
-            ?p4 = tp4;
-            ?p5 = tp3;
-            ?p6 = tp2;
-            ?p7 = tp1;
+            ?p1 = ?e;
         }
 
-        VALUE NavigateTest(?g) {
+        VALUE ugvcapphyass(?e) {
+            c1 UGV.tasks._NavigateTo(?p1);
 
-            d0 <?> UGV.tasks.Idle();                // precondition
-            d1 UGV.tasks._NavigateTo(?p1);          // do navigate to target position
+            MET-BY c1;
 
-            MET-BY d0;
-
-            d0 BEFORE [0, +INF] d1;
-            
-            ?p1 = ?g;
+            ?p1 = ?e;
         }
 
-        // navigate request assigned to UGV
-        VALUE ExploreTest(?e) {
-
-            d0 <?> UGV.tasks.Idle();                // precondition
-            d1 UGV.tasks._Explore(?area);           // effect
-
-            MET-BY d0;
-            EQUALS d1;
-
-            ?area = ?e;
-        }
-
-        VALUE FreezeActivateTest() {
-
-            d0 <?> UGV.tasks.Idle();                // precondition
-            d1 UGV.tasks._Freeze(?act);           // effect
-
-            MET-BY d0;
-            EQUALS d1;
-
-            ?act = true;
-        }
-
-        VALUE FreezeDeactivateTest() {
-
-            d0 <?> UGV.tasks.Idle();                // precondition
-            d1 UGV.tasks._Freeze(?act);           // effect
-
-            MET-BY d0;
-            EQUALS d1;
-
-            ?act = false;
-        }
-
-        VALUE StopTest() {
-
-            d0 <?> UGV.tasks.Idle();        // precondition
-            d1 UGV.tasks._Stop();            // effect
-
-            MET-BY d0;
-            EQUALS d1;
-        }
     }
 }

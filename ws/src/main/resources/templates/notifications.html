@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="messages" class="page-notifications" aria-label="Page notifications">
+    <div th:if="${message}" class="alert alert-primary alert-dismissible" role="alert">
+        <span th:text="${message}"></span>
+        <button type="button" class="btn-close" data-app-dismiss="alert" aria-label="Dismiss information message" title="Dismiss this message"></button>
+    </div>
+    <div th:if="${mReady}" class="alert alert-success alert-dismissible" role="alert">
+        <span th:text="${mReady}"></span>
+        <button type="button" class="btn-close" data-app-dismiss="alert" aria-label="Dismiss success message" title="Dismiss this message"></button>
+    </div>
+    <div th:if="${mError}" class="alert alert-danger alert-dismissible" role="alert">
+        <span th:text="${mError}"></span>
+        <button type="button" class="btn-close" data-app-dismiss="alert" aria-label="Dismiss error message" title="Dismiss this message"></button>
+    </div>
+    <div th:if="${mWarn}" class="alert alert-warning alert-dismissible" role="alert">
+        <span th:text="${mWarn}"></span>
+        <button type="button" class="btn-close" data-app-dismiss="alert" aria-label="Dismiss warning message" title="Dismiss this message"></button>
+    </div>
+</div>
+</body>
+</html>

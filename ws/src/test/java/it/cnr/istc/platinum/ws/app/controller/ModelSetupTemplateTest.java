@@ -41,16 +41,33 @@ class ModelSetupTemplateTest {
     @Test void redirectsOldWriteUrlToCombinedEditor() {
         assertEquals("redirect:/configure#model-editor", new PlatinumWsAppViewController().showWritePage(new ExtendedModelMap()));
     }
-    @Test void actingConfigurationFollowsGoalInsideLeftColumn() {
+    @Test void actingConfigurationPrecedesGoalInsideLeftColumn() {
         var context = new Context(); context.setVariable("page", "acting"); context.setVariable("status", "READY");
         String html = engine().process("acting", context);
         int goal = html.indexOf("id=\"jsoneditor\"");
         int uploads = html.indexOf("id=\"uploadPlatformMapping\"");
         int right = html.indexOf("aria-label=\"Acting monitoring\"");
-        assertTrue(goal > 0 && uploads > goal && right > uploads);
-        assertTrue(html.indexOf("</section>", goal) > uploads);
+        assertTrue(uploads > 0 && goal > uploads && right > goal);
+        assertTrue(html.indexOf("</details>", uploads) < goal);
     }
-    @Test void homeLinksToCombinedPage() {
+@Test void sharedNotificationsRenderAboveWorkspaceAndEscapeMessages() {
+    for (String page : List.of("configure", "plan", "acting")) {
+        var context = new Context(); context.setVariable("page", page);
+        context.setVariable("scenarios", List.of());
+        context.setVariable("plannerReady", false);
+        for (String key : List.of("message", "mReady", "mError", "mWarn")) context.setVariable(key, "<unsafe>" + key);
+        String html = engine().process(page, context);
+        assertEquals(4, html.split("data-app-dismiss=\"alert\"", -1).length - 1);
+        assertFalse(html.contains("<unsafe>"));
+        assertTrue(html.contains("&lt;unsafe&gt;"));
+        assertTrue(html.contains("src=\"/test/js/application.js\""));
+        assertTrue(html.contains("aria-current=\"page\""));
+        if (page.equals("configure")) assertTrue(html.indexOf("page-notifications") < html.indexOf("model-setup-columns"));
+        if (page.equals("plan")) assertTrue(html.indexOf("page-notifications") < html.indexOf("planning-columns"));
+    }
+}
+@Test void homeLinksToCombinedPage()
+ {
         var context = new Context(); context.setVariable("page", "home");
         String html = engine().process("home", context);
         assertTrue(html.contains("href=\"/test/configure#model-editor\""));

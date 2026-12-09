@@ -54,3 +54,20 @@ main.container,div.container[layout\:fragment] { padding-bottom:32px; }
     .workspace-page { padding-left:14px; padding-right:14px; }
     .plan-json-output { max-height:55vh; }
 }
+/* Shared workspace panels and notifications. */
+.page-notifications { width:100%; min-width:0; }
+.page-notifications .alert { margin:0 0 16px; overflow-wrap:anywhere; text-align:left; }
+.alert-dismissible { padding-right:3.5rem; }
+.app-panel { padding:20px; min-width:0; }
+.panel-title { margin-bottom:8px; }
+.section-description,.field-help,.editor-introduction p { color:var(--app-muted); font-size:.9rem; }
+.section-description { margin-bottom:20px; }
+.field-help { margin-bottom:12px; }
+.page-heading > p { max-width:100ch; }
+.editor-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.editor-actions .btn { flex:1 1 160px; }
+.documentation-page .card-body { padding:20px; }
+.documentation-page h2 { font-size:1.35rem; }
+#scenarioDescBox { background:#f7f9fc; color:var(--app-muted); font-size:.9rem; }
+#model-editor .row { --bs-gutter-x:16px; margin-left:-8px; margin-right:-8px; }
+@media (max-width:575px) { .app-panel { padding:16px; } }

@@ -36,3 +36,40 @@
 #execution-outcome { white-space:normal; text-align:right; }
 .monitor-controls .feedback-target { height:112px; overflow:auto; }
 .monitor-controls #feedback-result { height:4.5em; overflow:auto; }
+/* Match the shared workspace panels while retaining clear execution/status accents. */
+#acting-dashboard .page-heading { margin-bottom:24px; }
+#acting-dashboard .acting-alerts:empty { display:none; }
+#acting-dashboard .agent-state-card { background:#fff; padding:20px; border-color:var(--app-line); border-left:4px solid var(--app-blue); }
+#acting-dashboard .agent-state-card[data-state="EXECUTING"] { border-left-color:#14805a; }
+#acting-dashboard .agent-state-card[data-state="OFFLINE"] { border-left-color:#718096; }
+#acting-dashboard .agent-state-card[data-state="SUSPENDED"] { border-left-color:#bc7b12; }
+#acting-dashboard #agent-status { display:inline-block; padding:5px 10px; margin-bottom:8px; border-radius:6px; font-size:1.05rem; background:#edf2f8; overflow-wrap:anywhere; }
+#acting-dashboard .panel-title { margin-bottom:16px; }
+#acting-dashboard .execution-card,
+#acting-dashboard .agent-controls-card,
+#acting-dashboard .mqtt-card,
+#acting-dashboard .test-feedback { padding:20px !important; }
+#acting-dashboard .execution-card { border-top-width:3px; }
+#acting-dashboard .configuration-details { border:1px solid var(--app-line); border-radius:7px; background:#f8fafc; padding:10px 12px; }
+#acting-dashboard .configuration-details > summary { font-weight:600; }
+#acting-dashboard .configuration-details[open] > summary { margin-bottom:12px; }
+#acting-dashboard #acting-model-info { margin:0 0 12px !important; padding:10px 12px; }
+.agent-control-layout { display:grid; grid-template-columns:125px minmax(0,1fr); gap:20px; align-items:start; }
+.agent-actions,.goal-entry { min-width:0; }
+.agent-control-layout h3 { margin-bottom:12px; font-size:.875rem; }
+.agent-actions .btn { min-height:40px; }
+.goal-json-editor { height:280px; border:1px solid var(--app-line); border-radius:7px; }
+.goal-json-editor .jsoneditor { border:0; }
+#acting-dashboard .test-feedback { border:1px solid var(--app-line); border-top:3px solid #d69a16; background:#fffdf6; }
+#acting-dashboard .feed-heading { min-height:66px; padding:18px 16px 8px; align-items:center; }
+#acting-dashboard .feed-heading h2 { font-size:1rem; }
+#acting-dashboard .feed-caption { padding:0 16px; }
+#acting-dashboard .message-stack { padding:0 16px 16px; }
+#acting-dashboard .connection-info { margin-bottom:16px; }
+#acting-dashboard .connection-info dd { margin-top:3px; }
+#acting-dashboard .feedback-target { border-color:#d6ad4f; background:#fff; }
+@media (max-width:575px) {
+    .agent-control-layout { grid-template-columns:minmax(0,1fr); gap:16px; }
+    .agent-actions > .d-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .agent-actions .btn { padding-left:6px; padding-right:6px; }
+}

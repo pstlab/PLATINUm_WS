@@ -1,14 +1,7 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
-      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-      layout:decorate="~{layout}">
-<head>
-    <title>Home</title>
-</head>
-<body>
-<div layout:fragment="content">
-    <h2>Welcome to the PLATINUm Web Interface</h2>
-    <p>This is the homepage.</p>
-</div>
-</body>
-</html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout}" lang="en">
+<head><title>Request error</title></head>
+<body><main class="container-fluid workspace-page pb-4" layout:fragment="content">
+<header class="page-heading"><p class="eyebrow">Request could not be completed</p><h1>Something went wrong</h1><p class="lead">Return to the application and check your configuration or input before trying again.</p></header>
+<section class="card shadow-sm app-panel"><h2 class="h5 panel-title">Continue working</h2><p>Your last operation may not have completed. Check the current application state before resubmitting it.</p><div class="d-flex flex-wrap gap-2"><a class="btn btn-primary" th:href="@{/}">Application guide</a><a class="btn btn-outline-primary" th:href="@{/configure}">Model setup</a></div></section>
+</main></body></html>

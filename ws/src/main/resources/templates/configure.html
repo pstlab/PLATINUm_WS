@@ -20,10 +20,10 @@
 <body>
 
     <main class="container-fluid workspace-page pb-4" layout:fragment="content">
-        <header class="mb-4">
+        <header class="page-heading"><p class="eyebrow">Prepare planning inputs</p>
             <h1>Model setup</h1>
             <p class="lead">Prepare a domain (DDL) and a problem (PDL) in one workspace.</p>
-            <p>Write your inputs, upload existing files, or select a predefined scenario. Writing or uploading selects that input on the server; a predefined scenario selects both inputs.</p>
+            <p>Write your inputs, upload existing files, or select a predefined scenario. Using an editor’s “Use for planning” action or uploading a file selects that input on the server; a predefined scenario selects both inputs.</p>
             <nav class="d-flex flex-wrap gap-2" aria-label="Model setup sections">
                 <a class="btn btn-outline-primary" href="#model-scenario">Predefined scenario</a>
                 <a class="btn btn-outline-primary" href="#model-upload">Upload files</a>
@@ -33,44 +33,23 @@
         </header>
 
 
-        <div class="row container text-center">
-            <div th:if="${message}" class="alert alert-primary alert-dismissible fade show mt-4" role="alert">
-                <span th:text="${message}"></span>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-
-            <div th:if="${mReady}" class="alert alert-success alert-dismissible fade show mt-4" role="alert">
-                <span th:text="${mReady}"></span>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-
-            <div th:if="${mError}" class="alert alert-danger alert-dismissible fade show mt-4" role="alert">
-                <span th:text="${mError}"></span>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-
-            <div th:if="${mWarn}" class="alert alert-warning alert-dismissible fade show mt-4" role="alert">
-                <span th:text="${mWarn}"></span>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        </div>
-
+        <div th:replace="~{notifications :: messages}"></div>
 
         <div class="model-setup-columns">
         <section class="model-setup-forms" aria-label="Scenario and file configuration">
-        <div class="row container" id="model-scenario">
-            <div class="card shardow rounded shadow rounded-4 p-4 bg-gray-100">
+        <div id="model-scenario">
+            <div class="card shadow-sm app-panel">
 
                 <div class="model-selector">
 
-                    <h5 class="mb-3">Configure a predefined planning scenario</h5>
+                    <h2 class="h5 panel-title">Predefined scenario</h2><p class="section-description">Choose a matching domain and problem from the scenario library. Selecting a scenario replaces both current planning inputs.</p>
 
                     <form method="post" th:action="@{/configure/select}">
 
-                        <div class="row w-full max-w-md">
+                        <div class="row">
 
                             <div class="col-12 p-2">
-                                <select required id="scenarioSelect" name="scenarioSelect" class="form-select" onchange="updateDescription()">
+                                <label for="scenarioSelect" class="form-label">Scenario</label><select aria-describedby="scenarioDescBox" required id="scenarioSelect" name="scenarioSelect" class="form-select" onchange="updateDescription()">
                                     <option disabled selected value="">-- Choose a scenario --</option>
                                     <th:block th:each="scenario : ${scenarios}">
                                         <option th:value="${scenario.label}"
@@ -83,8 +62,8 @@
 
                             <div class="col-12 p-2">
                                 <!-- Description box -->
-                                <div id="scenarioDescBox" class="p-2 border rounded bg-gray-50 text-gray-700 text-sm italic">
-                                    Please select a model to view its description.
+                                <div id="scenarioDescBox" class="p-2 border rounded">
+                                    Select a scenario to view its description.
                                 </div>
                             </div>
 
@@ -92,9 +71,9 @@
 
                         </div>
 
-                        <div class="row mt-4 p-4">
+                        <div class="d-grid mt-3">
                             <button type="submit" class="btn btn-primary">
-                                Select Scenario
+                                Use scenario
                             </button>
                         </div>
 
@@ -104,22 +83,22 @@
             </div>
         </div>
 
-        <div class="row container" id="model-upload">
-            <div class="p-4 card shadow mt-4 rounded-4">
+        <div id="model-upload">
+            <div class="card shadow-sm app-panel mt-3">
 
-                <h5>Configure planning model from file</h5>
+                <h2 class="h5 panel-title">Upload planning inputs</h2><p class="section-description">Upload either input independently. You can combine an uploaded file with an input written in the editor.</p>
 
                 <div class="row mt-4">
                     <div class="col-12 mb-3">
-                        <div class="upload-card card p-2">
-                            <p>Upload Domain Description File</p>
+                        <div class="input-section">
+                            <h3 class="h6">Domain (DDL)</h3><p id="ddl-upload-help" class="field-help">Components, allowed activities, and synchronization rules.</p><label for="fileDdl" class="form-label">Domain file</label>
 
                             <form th:action="@{/planning/upload/ddl}" id="uploadDdl" method="post" enctype="multipart/form-data">
                                 <div class="mb-3">
-                                    <input class="form-control" type="file" id="fileDdl" accept=".ddl" name="fileDdl" required>
+                                    <input class="form-control" type="file" id="fileDdl" aria-describedby="ddl-upload-help" accept=".ddl" name="fileDdl" required>
                                 </div>
                                 <div class="d-grid">
-                                    <button type="submit" class="btn btn-primary">Upload DDL</button>
+                                    <button type="submit" class="btn btn-primary" title="Save this DDL file and select it as the shared planning and acting domain">Upload DDL</button>
                                 </div>
                             </form>
 
@@ -127,15 +106,15 @@
                     </div>
 
                     <div class="col-12 mb-3">
-                        <div class="upload-card card p-2">
-                            <p>Upload Problem Description File</p>
+                        <div class="input-section">
+                            <h3 class="h6">Problem (PDL)</h3><p id="pdl-upload-help" class="field-help">Facts and goals for the plan to synthesize.</p><label for="filePdl" class="form-label">Problem file</label>
 
                             <form th:action="@{/planning/upload/pdl}" id="uploadPdl" method="post" enctype="multipart/form-data">
                                 <div class="mb-3">
-                                    <input class="form-control" type="file" id="filePdl" accept=".pdl" name="filePdl" required>
+                                    <input class="form-control" type="file" id="filePdl" aria-describedby="pdl-upload-help" accept=".pdl" name="filePdl" required>
                                 </div>
                                 <div class="d-grid">
-                                    <button type="submit" class="btn btn-primary">Upload PDL</button>
+                                    <button type="submit" class="btn btn-primary" title="Save this PDL file and select it as the offline planning problem">Upload PDL</button>
                                 </div>
                             </form>
                         </div>
