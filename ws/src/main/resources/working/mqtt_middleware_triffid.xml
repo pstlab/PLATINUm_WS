@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mqtt>
+
+    <goal-topic
+        name="planner/acting/goal"
+        delegate="it.cnr.istc.platinum.ws.app.service.middleware.mqtt.platform.MqttGoalListener" />
+
+    <!-- wildcard matching any type of token to dispatch -->
+
+    <command component="UGV" name="*" exclude="idle">
+
+        <dispatch-topic
+                name="planner/triffid/robot/dispatch"
+                delegate="it.cnr.istc.platinum.ws.app.service.middleware.mqtt.platform.MqttCommandPublisher" />
+
+        <feedback-topic
+                name="planner/triffid/robot/feedback"
+                delegate="it.cnr.istc.platinum.ws.app.service.middleware.mqtt.platform.MqttFeedbackListener" />
+
+    </command>
+
+</mqtt>

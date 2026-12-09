@@ -20,30 +20,5 @@
 
     </command>
 
-<!--
-    <command component="NaoController" name="*" exclude="idle">
-
-        <dispatch-topic
-                name="planner/campus/nao/dispatch"
-                delegate="it.cnr.istc.platinum.ws.app.service.middleware.mqtt.platform.MqttCommandPublisher" />
-
-        <feedback-topic
-                name="planner/campus/nao/feedback"
-                delegate="it.cnr.istc.platinum.ws.app.service.middleware.mqtt.platform.MqttFeedbackListener" />
-
-    </command>
-
-    <command component="KinematicMonitoring" name="*" exclude="idle">
-
-        <dispatch-topic
-                name="planner/campus/kinematics/dispatch"
-                delegate="it.cnr.istc.platinum.ws.app.service.middleware.mqtt.platform.MqttCommandPublisher" />
-
-        <feedback-topic
-                name="planner/campus/kinematics/feedback"
-                delegate="it.cnr.istc.platinum.ws.app.service.middleware.mqtt.platform.MqttFeedbackListener" />
-
-    </command>
--->
 
 </mqtt>

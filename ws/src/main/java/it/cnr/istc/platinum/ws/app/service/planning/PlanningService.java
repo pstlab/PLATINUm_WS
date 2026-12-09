@@ -76,7 +76,7 @@ public class PlanningService {
      * @param ddl
      */
     public void setDomainDescriptionFile(String ddl) {
-        this.ddl = ddl;
+        this.ddl = ddl == null ? null : java.nio.file.Paths.get(this.home).resolve(ddl).normalize().toString();
     }
 
     /**
@@ -84,7 +84,7 @@ public class PlanningService {
      * @return
      */
     public String getDomainDescriptionFile() {
-        return this.home + this.ddl;
+        return this.ddl;
     }
 
     /**
@@ -108,7 +108,7 @@ public class PlanningService {
      * @param pdl
      */
     public void setProblemDescriptionFile(String pdl) {
-        this.pdl = pdl;
+        this.pdl = pdl == null ? null : java.nio.file.Paths.get(this.home).resolve(pdl).normalize().toString();
     }
 
     /**
@@ -116,7 +116,7 @@ public class PlanningService {
      * @return
      */
     public String getProblemDescriptionFile() {
-        return this.home + this.pdl;
+        return this.pdl;
     }
 
     /**

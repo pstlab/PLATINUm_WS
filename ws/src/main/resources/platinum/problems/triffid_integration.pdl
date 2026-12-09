@@ -5,6 +5,6 @@ PROBLEM TRIFFID (DOMAIN TRIFFID_INTEGRATION) {
     f2 <fact> Test.requests.Idle() AT [0, 0] [0, +INF] [1, +INF];
     f3 <fact> Mission.goal.Idle() AT [0, 0] [0, +INF] [1, +INF];
 
-    g0 <goal> Test.requests.IntegrationTest() AT [0, +INF] [0, +INF] [1, +INF];
+    g0 <goal> Test.requests.IntegrationTest2() AT [0, +INF] [0, +INF] [1, +INF];
 
 }

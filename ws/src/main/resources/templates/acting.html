@@ -1,27 +1,18 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
-      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-      layout:decorate="~{layout}">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout}" lang="en">
 <head>
-
-    <!-- JSONEditor CSS & JS -->
-    <link href="https://cdn.jsdelivr.net/npm/jsoneditor@10.1.1/dist/jsoneditor.min.css" rel="stylesheet" type="text/css">
-    <script src="https://cdn.jsdelivr.net/npm/jsoneditor@10.1.1/dist/jsoneditor.min.js"></script>
-
-    <!-- Load the Paho MQTT JavaScript client -->
-    <script src="https://unpkg.com/paho-mqtt/mqttws31.min.js"></script>
-
-
     <title>Acting Agent Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/jsoneditor@10.1.1/dist/jsoneditor.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/jsoneditor@10.1.1/dist/jsoneditor.min.js"></script>
+    <link rel="stylesheet" th:href="@{/css/acting-monitor.css}"><script th:src="@{/js/acting-monitor.js}" defer></script>
 </head>
 <body>
-
-    <div layout:fragment="content">
-
-        <div class="row container text-center">
+<main id="acting-dashboard" class="container-fluid px-4 pb-4" layout:fragment="content"
+      th:attr="data-goal-url=@{/api/act/goal},data-monitor-url=@{/api/act/monitor},data-feedback-url=@{/api/act/monitor/feedback}">
+            <div class="row container text-center">
             <div th:if="${message}" class="alert alert-primary alert-dismissible fade show mt-4" role="alert">
                 <span th:text="${message}"></span>
-                <button type="butscenarioIdon" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
 
             <div th:if="${mReady}" class="alert alert-success alert-dismissible fade show mt-4" role="alert">
@@ -40,53 +31,23 @@
             </div>
         </div>
 
-        <div class="row container">
-            <div class="p-4 card shadow mt-2 rounded-4">
 
-                <h5>Acting Agent Configuration</h5>
-                <p>Upload specific model and mapping files to customize the acting agent to your deployment</p>
-    
-                <div class="row mt-2">
-                    <div class="col">
-                        <div class="upload-card card p-2">
-                            <p>Upload Acting Model (DDL file)</p>
-    
-                            <form th:action="@{/acting/upload/model}" id="uploadActingModel" method="post" enctype="multipart/form-data">
-                                <div class="mb-3">
-                                    <input class="form-control" type="file" id="fileDdl" accept=".ddl" name="fileDdl" required>
-                                </div>
-                                <div class="d-grid">
-                                    <button type="submit" class="btn btn-primary">Upload Model</button>
-                                </div>
-                            </form>
-    
-                        </div>
-                    </div>
-    
-                    <div class="col">
-                        <div class="upload-card card p-2">
-                            <p>Upload MQTT Platform Mapping (XML)</p>
-                
-                            <form th:action="@{/acting/upload/mapping}" id="uploadPlatformMapping" method="post" enctype="multipart/form-data">
-                                <div class="mb-3">
-                                    <input class="form-control" type="file" id="mappingFile" accept=".xml" name="mappingFile" required>
-                                </div>
-                                <div class="d-grid">
-                                    <button type="submit" class="btn btn-primary">Upload Mapping File</button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-    
-                </div>
-    
-            </div>
-        </div>
-
-        <div class="row container">
-            <div class="p-4 card shadow mt-4 rounded-4">
-
-                <h5>Acting Agent Status [<span th:text="${status}"></span>]</h5>
+    <div class="row g-4 align-items-start">
+        <section class="col-12 col-xl-5" aria-label="Acting agent controls">
+<div id="agent-state-card" class="agent-state-card mb-3" role="status">
+    <span class="eyebrow">Acting agent</span>
+    <strong id="agent-status" th:text="${status}">Checking</strong>
+    <p id="agent-state-detail" class="mb-0">Reading agent state…</p>
+</div>
+<section class="card shadow-sm p-3 mb-3 execution-card" aria-labelledby="execution-heading">
+    <div class="d-flex justify-content-between align-items-center gap-2"><h2 id="execution-heading" class="h5 mb-0">Goal execution</h2><span id="execution-outcome" class="badge text-bg-secondary">Waiting</span></div>
+    <p id="current-goal-status" role="status" class="small mt-2 mb-2">Checking executive state…</p>
+    <p id="execution-feedback-summary" class="small text-secondary"></p><div id="goal-summary"></div>
+    <div id="execution-plan" class="execution-plan" aria-label="Current goal plan"></div>
+    <details id="goal-json-details" class="small mt-2" hidden><summary>Goal specification JSON</summary><pre id="current-goal" class="monitor-json"></pre></details>
+</section>
+            <div class="card shadow-sm p-4">
+                <h2 class="h5">Agent controls</h2>
 
 
                 <div class="row mt-2">
@@ -97,7 +58,7 @@
                             </button>
                         </form>
                     </div>
-    
+
                     <div class="col">
                         <form th:action="@{/acting/start}" method="post">
                             <button type="submit" class="btn btn-success">
@@ -113,9 +74,9 @@
                             </button>
                         </form>
                     </div>
-    
+
                 </div>
-    
+
                 <div class="row mt-2">
                     <div class="col p-4 mt-4 card shadow rounded-4">
                         <h5>Specify Goal JSON</h5>
@@ -125,19 +86,84 @@
 
 
                         <div class="d-grid mt-3">
-                            <form th:action="@{/acting/goal}" method="post"></form>
-                                <button id="submitGoal" type="submit" class="btn btn-primary">
+                                <button id="submitGoal" type="button" class="btn btn-primary">
                                     Buffer Goal
                                 </button>
-                            </form>
                         </div>
                     </div>
 
                 </div>
-                
-    </div>
+                <p id="goal-result" role="status" class="mt-3"></p>
+            </div>
+            <div class="card shadow-sm p-4 mt-3">                <h5>Acting Agent Configuration</h5>
+                <p>Use the shared domain from Model setup and upload the deployment mapping for your platform.</p>
 
-    <script>
+                <div class="row mt-2">
+<div class="col-12 mb-3">
+    <h3 class="h6">Domain from Model setup</h3>
+    <p id="acting-model-info" class="small" role="status">Checking selected and loaded model…</p>
+    <p class="small">Setup loads a snapshot of the last selected domain. After changing it in Model setup, stop the agent, run Setup, then Start to use the new model. Goals are supplied below as JSON; the planning problem file is not sent automatically.</p>
+    <a class="btn btn-outline-primary btn-sm" th:href="@{/configure}">Open Model setup</a>
+</div>
+                    <div class="col">
+                        <div class="upload-card card p-2">
+                            <p>Upload MQTT Platform Mapping (XML)</p>
+
+                            <form th:action="@{/acting/upload/mapping}" id="uploadPlatformMapping" method="post" enctype="multipart/form-data">
+                                <div class="mb-3">
+                                    <input class="form-control" type="file" id="mappingFile" accept=".xml" name="mappingFile" required>
+                                </div>
+                                <div class="d-grid">
+                                    <button type="submit" class="btn btn-primary">Upload Mapping File</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                </div></div>
+        </section>
+    <section class="col-12 col-xl-7" aria-label="Acting monitoring">
+        <div class="monitor-controls mb-3">
+    <section class="card p-3 mqtt-card" aria-labelledby="mqtt-heading">
+        <h2 id="mqtt-heading" class="h5">MQTT connection</h2>
+        <p id="monitor-status" role="status" class="small">Connecting…</p>
+        <dl class="connection-info">
+            <dt>Broker host / IP</dt><dd id="broker-address">Checking…</dd>
+            <dt>Dispatch topic</dt><dd><code id="dispatch-topic"></code></dd>
+            <dt>Feedback topic</dt><dd><code id="feedback-topic"></code></dd>
+        </dl>
+        <p class="small text-secondary mt-auto mb-0">One topic pair. Newest messages first; up to 100 per feed. Retained messages are history only.</p>
+    </section>
+    <section class="card test-feedback p-3" aria-labelledby="manual-heading">
+                    <div class="d-flex flex-wrap gap-2 align-items-center mb-2"><h2 id="manual-heading" class="h5 mb-0">Send test feedback</h2><span class="badge text-bg-warning">Test control</span></div>
+                    <p class="small mb-2">Report the outcome of this command to the executive:</p>
+                    <div id="feedback-target" class="feedback-target">No pending command.</div>
+                    <label for="feedback-code" class="form-label mt-3 fw-semibold">Command outcome</label>
+                    <select id="feedback-code" class="form-select mb-2"><option value="0">Success — completed</option><option value="1">Failure — could not complete</option><option value="2">Interrupted — stopped early</option></select>
+                    <details class="small mb-2"><summary>MQTT payload preview</summary><pre id="feedback-preview" class="monitor-json"></pre></details>
+                    <button id="send-feedback" type="button" class="btn btn-warning fw-semibold w-100" disabled>Publish feedback</button>
+                    <p id="feedback-help" class="small text-secondary mt-2 mb-0">Available for an unanswered live command while the agent is executing. Publishes real feedback.</p>
+                    <p id="feedback-result" class="small mt-2 mb-0" role="status"></p>
+                </section>
+</div>
+<div class="message-columns">
+            <section class="card shadow-sm feed-panel dispatch-feed" aria-labelledby="dispatch-heading">
+                <header class="feed-heading"><h2 id="dispatch-heading" class="h5 mb-0">Dispatch</h2><span id="dispatch-count" class="badge text-bg-light">0</span></header>
+                <p class="feed-caption">Newest command first</p>
+                <div id="dispatch-messages" class="message-stack" tabindex="0" aria-label="Dispatch history">Waiting for messages…</div>
+            </section>
+            <div class="feedback-column">
+                <section class="card shadow-sm feed-panel feedback-feed" aria-labelledby="feedback-heading">
+                    <header class="feed-heading"><h2 id="feedback-heading" class="h5 mb-0">Feedback</h2><span id="feedback-count" class="badge text-bg-light">0</span></header>
+                    <p class="feed-caption">Newest result first</p>
+                    <div id="feedback-messages" class="message-stack" tabindex="0" aria-label="Feedback history">Waiting for messages…</div>
+                </section>
+
+            </div>
+        </div>
+    </section>
+</div>
+        <script th:inline="none">
     document.addEventListener("DOMContentLoaded", function () {
 
         const container = document.getElementById("jsoneditor");
@@ -156,40 +182,40 @@
                         type: "object",
                         title: "Goal entry",
                         properties: {
-                            component: { 
-                                type: "string", 
-                                title: "Component", 
+                            component: {
+                                type: "string",
+                                title: "Component",
                                 description: "The system component or agent involved (e.g., robot1, conveyor, arm)."
                             },
-                            predicate: { 
-                                type: "string", 
-                                title: "Predicate", 
+                            predicate: {
+                                type: "string",
+                                title: "Predicate",
                                 description: "The desired condition or state to achieve (e.g., at, holding, connected)."
                             },
-                            parameters: { 
-                                type: "array", 
-                                title: "Parameters", 
+                            parameters: {
+                                type: "array",
+                                title: "Parameters",
                                 description: "List of arguments or symbols for the predicate (e.g., target location, object).",
                                 items: { type: "string", title: "Parameter" },
                                 default: []
                             },
-                            start: { 
-                                type: "array", 
-                                title: "Start [t_min, t_max]", 
+                            start: {
+                                type: "array",
+                                title: "Start [t_min, t_max]",
                                 description: "Earliest and latest start time allowed for this goal.",
                                 items: { type: "number" },
                                 minItems: 2, maxItems: 2
                             },
-                            end: { 
-                                type: "array", 
-                                title: "End [t_min, t_max]", 
+                            end: {
+                                type: "array",
+                                title: "End [t_min, t_max]",
                                 description: "Earliest and latest end time allowed for this goal.",
                                 items: { type: "number" },
                                 minItems: 2, maxItems: 2
                             },
-                            duration: { 
-                                type: "array", 
-                                title: "Duration [min, max]", 
+                            duration: {
+                                type: "array",
+                                title: "Duration [min, max]",
                                 description: "Permissible duration interval for achieving this goal.",
                                 items: { type: "number" },
                                 minItems: 2, maxItems: 2
@@ -206,39 +232,39 @@
                         type: "object",
                         title: "Fact entry",
                         properties: {
-                            component: { 
-                                type: "string", 
-                                title: "Component", 
+                            component: {
+                                type: "string",
+                                title: "Component",
                                 description: "The component associated with this fact."
                             },
-                            predicate: { 
-                                type: "string", 
-                                title: "Predicate", 
+                            predicate: {
+                                type: "string",
+                                title: "Predicate",
                                 description: "The fact’s predicate or property."
                             },
-                            parameters: { 
-                                type: "array", 
-                                title: "Parameters", 
+                            parameters: {
+                                type: "array",
+                                title: "Parameters",
                                 description: "Parameters for this fact (e.g., target or object name).",
                                 items: { type: "string" }
                             },
-                            start: { 
-                                type: "array", 
-                                title: "Start [t_min, t_max]", 
+                            start: {
+                                type: "array",
+                                title: "Start [t_min, t_max]",
                                 description: "Earliest and latest start time for when this fact is true.",
                                 items: { type: "number" },
                                 minItems: 2, maxItems: 2
                             },
-                            end: { 
-                                type: "array", 
-                                title: "End [t_min, t_max]", 
+                            end: {
+                                type: "array",
+                                title: "End [t_min, t_max]",
                                 description: "Earliest and latest end time for when this fact is true.",
                                 items: { type: "number" },
                                 minItems: 2, maxItems: 2
                             },
-                            duration: { 
-                                type: "array", 
-                                title: "Duration [min, max]", 
+                            duration: {
+                                type: "array",
+                                title: "Duration [min, max]",
                                 description: "Time interval for which this fact holds true.",
                                 items: { type: "number" },
                                 minItems: 2, maxItems: 2
@@ -257,8 +283,8 @@
             modes: ['code', 'tree'],
             schema: schema,
             onError: function (err) { alert(err.toString()); },
-            onChangeJSON: function (json) {
-                const errors = editor.validate();
+            onChangeJSON: async function (json) {
+                const errors = await editor.validate();
                 if (errors.length > 0) {
                     console.warn("Validation errors:", errors);
                 }
@@ -293,33 +319,31 @@
 
         // --- Submit handler with validation ---
         document.getElementById("submitGoal").addEventListener("click", async function () {
-            const errors = editor.validate();
-            if (errors.length > 0) {
-                alert("⚠️ Please fix JSON validation errors before submitting.");
-                console.table(errors);
-                return;
-            }
-
             try {
+                const errors = await editor.validate();
+                if (errors.length > 0) {
+                    alert("⚠️ Please fix JSON validation errors before submitting.");
+                    console.table(errors);
+                    return;
+                }
                 const json = editor.get();
-                const response = await fetch('/acting/goal', {
+                const response = await fetch(document.getElementById("acting-dashboard").dataset.goalUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(json)
                 });
 
-                if (response.ok) {
-                    alert("✅ Goal successfully submitted!");
-                } else {
-                    const text = await response.text();
-                    alert("⚠️ Server error: " + text);
+                const result = await response.json();
+                if (!response.ok) {
+                    throw new Error(result.message || "Unable to submit goal");
                 }
+                document.getElementById("goal-result").textContent = result.message;
             } catch (e) {
-                alert("❌ Invalid JSON: " + e.message);
+                document.getElementById("goal-result").textContent = "Unable to submit goal: " + e.message;
             }
         });
     });
     </script>
-
+</main>
 </body>
 </html>

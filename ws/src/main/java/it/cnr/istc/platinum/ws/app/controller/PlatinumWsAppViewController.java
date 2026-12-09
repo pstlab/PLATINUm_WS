@@ -107,7 +107,7 @@ public class PlatinumWsAppViewController implements ErrorController {
 			logger.info("Set PDL: " + this.planning.getProblemDescriptionFile());
 
 			redirectAttributes.addFlashAttribute("message", "Planning scenario \"" + scenario.getLabel() + "\" configured successfully.");
-			redirectAttributes.addFlashAttribute("mReady", "Model ready for planning! Go to the \"Plan\" tab");
+			redirectAttributes.addFlashAttribute("mReady", "Model ready for planning! Go to the \"Planning\" tab");
 			return "redirect:/configure";
 
 		} else {
@@ -264,7 +264,7 @@ public class PlatinumWsAppViewController implements ErrorController {
 		
 		// check if model ready
 		if (this.planning.isReady()) {
-			redirectAttributes.addFlashAttribute("mReady", "Model ready for planning! Go to the \"Plan\" tab");
+			redirectAttributes.addFlashAttribute("mReady", "Model ready for planning! Go to the \"Planning\" tab");
 		}
 
 		// redirect
@@ -318,7 +318,7 @@ public class PlatinumWsAppViewController implements ErrorController {
 
 		// check if model ready
 		if (this.planning.isReady()) {
-			redirectAttributes.addFlashAttribute("mReady", "Model ready for planning! Go to the \"Plan\" tab");
+			redirectAttributes.addFlashAttribute("mReady", "Model ready for planning! Go to the \"Planning\" tab");
 		}
 
 		// redirect 
@@ -333,8 +333,7 @@ public class PlatinumWsAppViewController implements ErrorController {
 	 */
 	@GetMapping("/write")
     public String showWritePage(Model model) {
-		model.addAttribute("page", "write");
-        return "write";
+        return "redirect:/configure#model-editor";
     }
 
 	/**
@@ -475,6 +474,7 @@ public class PlatinumWsAppViewController implements ErrorController {
 
 				// do file transfer
 				file.transferTo(filePath.toFile());
+                this.planning.setDomainDescriptionFile(filePath.toString());
 				logger.info("Upload acting model (DDL) into acting home folder  [" + this.acting.getAgentWorkingFolder() + "]");
 				redirectAttributes.addFlashAttribute("message",
 						"Domain Description successfully uploaded '" + file.getName() + "' to " + filePath);

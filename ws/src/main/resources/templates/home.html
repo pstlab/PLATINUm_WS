@@ -1,14 +1,136 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-      layout:decorate="~{layout}">
-<head>
-    <title>Home</title>
-</head>
+      layout:decorate="~{layout}" lang="en">
+<head><title>Home</title></head>
 <body>
-<div layout:fragment="content">
-    <h2>Welcome to the PLATINUm Web Interface</h2>
-    <p>This is the homepage.</p>
-</div>
+<main class="container pb-5" layout:fragment="content">
+    <header class="p-4 p-md-5 bg-light border rounded-3 mb-4">
+        <p class="text-primary fw-semibold mb-2">PLATINUm Web Service</p>
+        <h1>From planning models to coordinated execution</h1>
+        <p class="lead">Model tasks and temporal constraints, synthesize timeline-based plans, and submit goals to an acting agent through a web interface or REST API.</p>
+        <p>PLATINUm-WS provides a workspace for preparing planning inputs, inspecting solutions, and connecting an acting agent to a deployment through an MQTT platform mapping. Its objective is to make planning and acting capabilities accessible to operators and external applications.</p>
+        <nav class="d-flex flex-wrap gap-2" aria-label="Home page sections">
+            <a class="btn btn-primary" href="#workflow">Application guide</a>
+            <a class="btn btn-outline-primary" href="#api">REST API reference</a>
+            <a class="btn btn-outline-primary" href="#examples">Integration examples</a>
+        </nav>
+    </header>
+
+    <section id="workflow" aria-labelledby="workflow-title" class="mb-5">
+        <h2 id="workflow-title">Application guide</h2>
+        <p>A domain description (DDL) defines components, available values, and synchronization rules. A problem description (PDL) defines the facts and goals for a particular planning problem.</p>
+        <div class="row g-3">
+            <div class="col-md-6"><article class="card h-100"><div class="card-body">
+                <h3 class="h5">1. Write your inputs</h3>
+                <p>In Model setup, edit DDL and PDL with syntax highlighting and keyword completion. Drafts are stored in the browser. <strong>Use DDL / PDL for planning</strong> saves and selects the input on the server; <strong>Download DDL / PDL</strong> downloads local files.</p>
+                <a th:href="@{/configure} + '#model-editor'" class="btn btn-outline-primary">Write inputs</a>
+            </div></article></div>
+            <div class="col-md-6"><article class="card h-100"><div class="card-body">
+                <h3 class="h5">2. Configure a scenario</h3>
+                <p>Select a predefined scenario or upload domain and problem files. Both planning inputs must be selected before requesting a solution. Use the same Model setup page to upload files or select a scenario. Written and uploaded inputs can be combined.</p>
+                <a th:href="@{/configure}" class="btn btn-outline-primary">Open Model setup</a>
+            </div></article></div>
+            <div class="col-md-6"><article class="card h-100"><div class="card-body">
+                <h3 class="h5">3. Generate and inspect a plan</h3>
+                <p>Synthesize a solution for the selected inputs and inspect the planned timelines. A generated plan describes scheduled activities; generating it does not start the acting agent.</p>
+                <a th:href="@{/plan}" class="btn btn-outline-primary">Open Planning</a>
+            </div></article></div>
+            <div class="col-md-6"><article class="card h-100"><div class="card-body">
+                <h3 class="h5">4. Prepare and run the acting agent</h3>
+                <p>Select a domain in Model setup, upload an XML MQTT platform mapping, then set up and start the agent. Submit goals as JSON and stop the agent when needed. Monitor the current execution goal, dispatched commands, and feedback. For testing, publish success, failure, or interruption feedback for the latest unanswered command. Acting loads a snapshot of the last domain selected in Model setup. Model changes take effect after Stop → Setup → Start. The PDL used for Planning is not automatically submitted as an acting goal.</p>
+                <a th:href="@{/acting}" class="btn btn-outline-primary">Open Acting</a>
+            </div></article></div>
+        </div>
+    </section>
+
+    <section id="api" aria-labelledby="api-title" class="mb-5">
+        <h2 id="api-title">REST API reference</h2>
+        <p>All paths below are relative to the application root and begin with <code>/api</code>. The configured local base URL is <code>http://localhost:8181/api</code>; use your deployment host, port, and context path when different. These endpoints return JSON, except an empty <code>204</code> response when no plan is available.</p>
+        <p>Send JSON requests with <code>Content-Type: application/json</code>. File uploads use <code>multipart/form-data</code> with the field names listed below. The configured file and total request limits are 10 MB.</p>
+        <h3 class="h5">Planning</h3>
+        <div class="table-responsive"><table class="table table-striped table-bordered align-middle">
+            <caption>Planning inputs and solution retrieval</caption>
+            <thead><tr><th scope="col">Method and endpoint</th><th scope="col">Request</th><th scope="col">Result</th></tr></thead>
+            <tbody>
+                <tr><td><code>GET /api/plan/domain/list</code></td><td>No body.</td><td>JSON array of filenames in the configured domain folder.</td></tr>
+                <tr><td><code>GET /api/plan/problem/list</code></td><td>No body.</td><td>JSON array of filenames in the configured problem folder.</td></tr>
+                <tr><td><code>POST /api/plan/domain/write</code></td><td>JSON with a non-empty <code>model</code> string containing DDL.</td><td>Saves <code>domain.ddl</code> in the planner working folder and selects it.</td></tr>
+                <tr><td><code>POST /api/plan/problem/write</code></td><td>JSON with a non-empty <code>problem</code> string containing PDL.</td><td>Saves <code>problem.pdl</code> in the planner working folder and selects it.</td></tr>
+                <tr><td><code>POST /api/plan/domain/upload</code></td><td>Multipart file field <code>fileDdl</code>.</td><td>Uploads and selects the domain; returns <code>status</code>, <code>message</code>, <code>filename</code>, and <code>plannerReady</code>.</td></tr>
+                <tr><td><code>POST /api/plan/problem/upload</code></td><td>Multipart file field <code>filePdl</code>.</td><td>Uploads and selects the problem; returns the same fields as domain upload.</td></tr>
+                <tr><td><code>POST /api/plan/synthesis</code></td><td>No body. Requires selected domain and problem inputs.</td><td>Returns <code>{"status":"ok","plan":{…}}</code> on success.</td></tr>
+                <tr><td><code>GET /api/plan/last</code></td><td>No body.</td><td>Returns the last solution as a plan JSON object, without the synthesis wrapper, or <code>204 No Content</code>.</td></tr>
+            </tbody>
+        </table></div>
+        <h3 class="h5">Acting</h3>
+        <div class="table-responsive"><table class="table table-striped table-bordered align-middle">
+            <caption>Agent configuration, lifecycle, and goal submission</caption>
+            <thead><tr><th scope="col">Method and endpoint</th><th scope="col">Request</th><th scope="col">Result</th></tr></thead>
+            <tbody>
+                <tr><td><code>GET /api/act/status</code></td><td>No body.</td><td>Returns the current agent state in <code>status</code> and a <code>message</code>; an unconfigured agent is <code>OFFLINE</code>.</td></tr>
+                <tr><td><code>POST /api/act/model/upload</code></td><td>Multipart file field <code>fileDdl</code>.</td><td>Compatibility upload: saves <code>model.ddl</code> and selects it as the shared domain. Run Setup again to load it into the agent.</td></tr>
+                <tr><td><code>POST /api/act/deployment/upload</code></td><td>Multipart XML file field <code>mappingFile</code>.</td><td>Saves the deployment mapping as <code>mqtt_middleware.xml</code>.</td></tr>
+                <tr><td><code>POST /api/act/prepare</code></td><td>No body. Requires a selected Model setup domain and valid acting configuration.</td><td>Sets up and starts the acting agent; returns its state and a message.</td></tr>
+                <tr><td><code>POST /api/act/goal</code></td><td>JSON containing a non-empty <code>goals</code> array and optional <code>facts</code> array.</td><td>Buffers the goal when the agent is <code>READY</code> or <code>RUNNING</code>. Acceptance does not mean execution has completed.</td></tr>
+                <tr><td><code>POST /api/act/stop</code></td><td>No body.</td><td>Stops the acting agent and releases its resources; returns its state and a message.</td></tr>
+            </tbody>
+        </table></div>
+<h3 class="h5">Acting monitor and test feedback</h3>
+<p><code>GET /api/act/monitor</code> returns agent status, the goal currently in the executive with its plan JSON (or null), the last execution result, selected/loaded model details, sanitized broker host and port, MQTT connection status, topic names, up to 100 messages per topic, and the pending live dispatch. Polling keeps the server subscription active; it disconnects after 60 seconds without viewers. Histories are in memory and cover only periods when monitoring is connected.</p>
+<p><code>POST /api/act/monitor/feedback</code> accepts JSON such as <code>{"sequence":12,"code":0}</code>. Use the sequence from the pending dispatch in the latest monitor snapshot. The server derives the exact command tokenId; codes are 0 (success), 1 (failure), and 2 (interrupted). It publishes non-retained feedback at QoS 1. Success confirms broker publication, not executive processing. Invalid input returns 400, an inactive agent or changed/answered dispatch returns 409, and unconfirmed delivery returns 502. Do not retry unconfirmed delivery automatically.</p>
+<p>The monitor currently supports one exact dispatch/feedback topic pair and one outstanding command. Configure <code>service.acting.monitor.dispatch-topic</code> and <code>service.acting.monitor.feedback-topic</code> to match the deployment XML. Defaults are <code>planner/triffid/robot/dispatch</code> and <code>planner/triffid/robot/feedback</code>. Broker connection settings come from <code>service.mqtt.broker.*</code>. Retained messages are displayed as history and cannot become manual feedback targets.</p>
+<p>The Acting page preserves the last execution outcome. <strong>Completed successfully</strong> is based on the executive returning success, not on an empty MQTT queue. Observed dispatch/feedback counts cover only recent messages received by the monitor and may be incomplete after disconnects or history eviction. A completed plan can include internal tokens that never require MQTT dispatch. The compact timeline is a scheduled projection, not a live token-completion chart.</p><h3 class="h5">Goal token format</h3>
+
+        <p>Each entry in <code>goals</code> or <code>facts</code> requires non-empty strings <code>component</code> and <code>predicate</code>. Optional <code>parameters</code> is an array of strings. Optional <code>start</code>, <code>end</code>, and <code>duration</code> each contain two ordered 64-bit integer bounds: <code>[minimum, maximum]</code>. Names, parameters, and temporal bounds must match the loaded model.</p>
+        <h3 class="h5">Responses and errors</h3>
+        <p>Planning writes return <code>status</code> and <code>message</code>. Successful acting requests return the agent state in <code>status</code> and a <code>message</code>. Controller-handled errors use <code>{"status":"error","message":"…"}</code>; check the HTTP status before reading a successful result.</p>
+        <ul>
+            <li><strong>400:</strong> invalid JSON, missing fields or upload parts, empty input, or invalid goal tokens.</li>
+            <li><strong>409:</strong> planning inputs are not configured, or the acting agent cannot accept a goal in its current state.</li>
+            <li><strong>415:</strong> unsupported request content type.</li>
+            <li><strong>422:</strong> synthesis failed because no solution was found or planner configuration failed.</li>
+            <li><strong>500:</strong> server-side file, serialization, or acting-agent failure.</li>
+        </ul>
+        <p class="text-secondary">Saving or uploading planning text selects it; successful storage does not establish that the domain and problem can produce a valid plan. Subsequent requests use the server's currently selected inputs.</p>
+    </section>
+
+    <section id="examples" aria-labelledby="examples-title">
+        <h2 id="examples-title">Integration examples</h2>
+        <p>Upload your DDL and PDL files, request synthesis, then retrieve the latest solution:</p>
+        <pre class="bg-light border rounded p-3" th:inline="none"><code>BASE=http://localhost:8181/api
+curl -f -F 'fileDdl=@domain.ddl' "$BASE/plan/domain/upload"
+curl -f -F 'filePdl=@problem.pdl' "$BASE/plan/problem/upload"
+curl -f -X POST "$BASE/plan/synthesis"
+curl -i "$BASE/plan/last"</code></pre>
+        <p>For JSON-based writes, send <code>{"model":"your DDL text"}</code> to <code>/api/plan/domain/write</code> and <code>{"problem":"your PDL text"}</code> to <code>/api/plan/problem/write</code>.</p>
+        <details class="border rounded p-3 mb-3">
+            <summary class="fw-semibold">Acting sequence and example goal</summary>
+            <p class="mt-3">Select the shared domain in Model setup (or upload it through the planning API), upload a deployment mapping, prepare the agent, and check its status before submitting a goal. Replace the illustrative token below with component, predicate, and parameter names from your model, then save it as <code>goal.json</code>.</p>
+            <pre class="bg-light border rounded p-3" th:inline="none"><code>{
+  "goals": [
+    {
+      "component": "Mission",
+      "predicate": "Rescue",
+      "parameters": ["person1"],
+      "start": [0, 100],
+      "end": [1, 1000],
+      "duration": [1, 1000]
+    }
+  ],
+  "facts": []
+}</code></pre>
+            <pre class="bg-light border rounded p-3" th:inline="none"><code>BASE=http://localhost:8181/api
+curl -f -F 'fileDdl=@domain.ddl' "$BASE/plan/domain/upload"
+curl -f -F 'mappingFile=@mqtt_middleware.xml' "$BASE/act/deployment/upload"
+curl -f -X POST "$BASE/act/prepare"
+curl -f "$BASE/act/status"
+# Submit only when status is READY or RUNNING.
+curl -f -H 'Content-Type: application/json' --data-binary @goal.json "$BASE/act/goal"
+# Stop the agent when required.
+curl -f -X POST "$BASE/act/stop"</code></pre>
+        </details>
+    </section>
+</main>
 </body>
 </html>

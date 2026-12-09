@@ -1,76 +1,53 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
     xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-    layout:decorate="~{layout}">
+>
 <head>
     <title>Write Planning Model</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.9/codemirror.min.css">
 </head>
 <body>
 
-    <div layout:fragment="content">
+    <div th:fragment="planningEditor" id="model-editor">
 
         <div class="container p-4 card shadow rounded">
 
             <div class="p-2">
-                <h4>Timeline-based editor</h4>
+                <h2 class="h4">Write domain and problem</h2><p>Edit either input below and select it for planning. You can also combine a written domain with an uploaded problem, or vice versa. Browser drafts are independent of uploaded files and predefined scenarios.</p><p id="model-editor-status" role="status" aria-live="polite"></p>
             </div>
 
-            <div class="row container text-center">
-                <div th:if="${message}" class="alert alert-primary alert-dismissible fade show mt-4" role="alert">
-                    <span th:text="${message}"></span>
-                    <button type="butscenarioIdon" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                </div>
-    
-                <div th:if="${mReady}" class="alert alert-success alert-dismissible fade show mt-4" role="alert">
-                    <span th:text="${mReady}"></span>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                </div>
-    
-                <div th:if="${mError}" class="alert alert-danger alert-dismissible fade show mt-4" role="alert">
-                    <span th:text="${mError}"></span>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                </div>
-    
-                <div th:if="${mWarn}" class="alert alert-warning alert-dismissible fade show mt-4" role="alert">
-                    <span th:text="${mWarn}"></span>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                </div>
-
-            </div>
-            
             <div class="row">
 
-                <div class="col p-2">
+                <div class="col-12 col-xxl-6 p-2">
                     <p>Write DDL</p>
 
                     <div id="editorDdl" style="height: 500px;"></div>
-                    
+
                     <div class="row mt-2">
 
-                        <button onclick="saveDdl()" disabled class="col m-2 btn btn-primary">Load DDL</button>
+                        <button id="loadDdl" th:attr="data-url=@{/api/plan/domain/write}" onclick="saveDdl()" disabled class="col m-2 btn btn-primary">Use DDL for planning</button>
 
-                        <button id="saveDdl" class="col m-2 btn btn-success">Save DDL</button>
+                        <button id="saveDdl" disabled class="col m-2 btn btn-success">Download DDL</button>
                     </div>
-                    
+
                 </div>
 
-                <div class="col p-2">
+                <div class="col-12 col-xxl-6 p-2">
 
                     <p>Write PDL</p>
 
                     <div id="editorPdl" style="height: 500px;"></div>
 
                     <div class="row mt-2">
-                        <button onclick="savePdl()" disabled class="col m-2 btn btn-primary">Load PDL</button>
+                        <button id="loadPdl" th:attr="data-url=@{/api/plan/problem/write}" onclick="savePdl()" disabled class="col m-2 btn btn-primary">Use PDL for planning</button>
 
-                        <button id="savePdl" class="col m-2 btn btn-success">Save PDL</button>
+                        <button id="savePdl" disabled class="col m-2 btn btn-success">Download PDL</button>
                     </div>
 
                 </div>
-                
+
                 <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js"></script>
-                <script>
+                <script th:inline="none">
 
                     let modelEditor, problemEditor;
 
@@ -98,7 +75,7 @@
                                 [/[\/*]/, 'comment']
                             ]
                             }
-                        }); 
+                        });
 
                         monaco.languages.setLanguageConfiguration('ddl', {
                             brackets: [
@@ -137,7 +114,7 @@
                                 'VALUE', 'PROBLEM', 'REQUIREMENT', 'PRODUCTION', 'CONSUMPTION',
                                 'FLEXIBLE', //'BOUNDED', 'ESTA_LIGHT', 'ESTA_LIGHT_MAX_CONSUMPTION',
                                 'MEETS', 'MET-BY', 'BEFORE', 'AFTER', 'EQUALS', 'STARTS', 'FINISHES',
-                                'DURING', 'CONTAINS', 'OVERLAPS', 'AT', 'AT-START', 'AT-END', 
+                                'DURING', 'CONTAINS', 'OVERLAPS', 'AT', 'AT-START', 'AT-END',
                                 'SingletonStateVariable'
                                 ];
 
@@ -153,16 +130,19 @@
                         });
 
                         modelEditor = monaco.editor.create(document.getElementById('editorDdl'), {
-                            value: localStorage.getItem("modelEditorContent"),
+                            value: localStorage.getItem("modelEditorContent") || "",
                             language: 'ddl',
-                            theme: 'vs-dark'
+                            theme: 'vs-dark', automaticLayout: true
                         });
 
                         problemEditor = monaco.editor.create(document.getElementById('editorPdl'), {
-                            value: localStorage.getItem("problemEditorContent"),
+                            value: localStorage.getItem("problemEditorContent") || "",
                             language: 'ddl',
-                            theme: 'vs-dark'
-                        }); 
+                            theme: 'vs-dark', automaticLayout: true
+                        });
+
+                        document.getElementById("loadDdl").disabled = false;
+                        document.getElementById("loadPdl").disabled = false; document.getElementById("saveDdl").disabled = false; document.getElementById("savePdl").disabled = false;
 
                         // Auto-save on input
                         modelEditor.onDidChangeModelContent(() => {
@@ -175,24 +155,34 @@
 
                     });
 
+                    async function submitPlanningInput(url, payload) {
+                        try {
+                            const response = await fetch(url, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(payload)
+                            });
+                            const result = await response.json();
+                            if (!response.ok) {
+                                throw new Error(result.message || "Unable to save planning input");
+                            }
+                            document.getElementById("model-editor-status").textContent = result.message + ". Select both inputs, then open Plan to synthesize a solution.";
+                        } catch (error) {
+                            document.getElementById("model-editor-status").textContent = "Unable to save planning input: " + error.message;
+                        }
+                    }
+
                     function saveDdl() {
-                        const content = modelEditor.getValue();
-                        fetch('/api/write/ddl', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'text/plain' },
-                        body: content
-                        }).then(res => res.text()).then(msg => alert("DDL submitted\n" + msg));
+                        return submitPlanningInput(
+                            document.getElementById("loadDdl").dataset.url,
+                            { model: modelEditor.getValue() });
                     }
 
                     function savePdl() {
-                        const content = problemEditor.getValue();
-                        fetch('/api/write/pdl', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'text/plain' },
-                        body: content
-                        }).then(res => res.text()).then(msg => alert("PDL submitted\n" + msg));
+                        return submitPlanningInput(
+                            document.getElementById("loadPdl").dataset.url,
+                            { problem: problemEditor.getValue() });
                     }
-
 
                     function saveToFile(filename, content) {
                         const blob = new Blob([content], { type: "text/plain" });
@@ -219,7 +209,7 @@
 
             </div>
         </div>
-        
+
     </div>
 </body>
 </html>

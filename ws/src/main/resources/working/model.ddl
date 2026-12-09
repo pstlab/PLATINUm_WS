@@ -16,17 +16,18 @@ DOMAIN TRIFFID_INTEGRATION {
 
     // symbols of detected entities
     PAR_TYPE EnumerationParameterType entity = {
-        home,                   // default home location (hardcoded) 
-        f0, f1, f2, f3,         // objects perceived by the system
-        tp1, tp2, tp3, tp4,     // annotated locations for testing (points)
-        ta1, ta2, ta3, ta4,     // annotated locations for testing (areas)
-        tg0, tg1, tg2, tg3, tg4 // point in GNSS coordinates
+        home,                                       // default home location (hardcoded) 
+        f0, f1, f2, f3,                             // objects perceived by the system
+        tp1, tp2, tp3, tp4, tp5, tp6, tp7, tp8,      // annotated locations for testing (points)
+        ta1, ta2, ta3, ta4,                         // annotated locations for testing (areas)
+        tg1, tg2, tg3, tg4, tg5, tg6, tg7, tg8      // point in GNSS coordinates
     };
 
     COMP_TYPE SingletonStateVariable TestType(
         Idle(),
         SimTest(),
-        IntegrationTest(),
+        IntegrationTest1(),
+        IntegrationTest2(),
         FreezeActivateTest(),
         FreezeDeactivateTest(),
         NavigateTest(entity),
@@ -37,7 +38,8 @@ DOMAIN TRIFFID_INTEGRATION {
         VALUE Idle() [1, +INF]
         MEETS {
             SimTest();
-            IntegrationTest();
+            IntegrationTest1();
+            IntegrationTest2();
             NavigateTest(?e);
             ExploreTest(?e);
             FreezeActivateTest();
@@ -50,7 +52,12 @@ DOMAIN TRIFFID_INTEGRATION {
             Idle();
         }
 
-        VALUE IntegrationTest() [1, +INF]
+        VALUE IntegrationTest1() [1, +INF]
+        MEETS {
+            Idle();
+        }
+
+        VALUE IntegrationTest2() [1, +INF]
         MEETS {
             Idle();
         }
@@ -182,32 +189,32 @@ DOMAIN TRIFFID_INTEGRATION {
             _Stop();
         }
 
-        VALUE _Emergency(?a) [1, 10]
+        VALUE _Emergency(?a) [1, 100]
         MEETS {
             Idle();
         }
 
-        VALUE _Explore(?e) [1, 1000]
+        VALUE _Explore(?e) [1, 100]
         MEETS {
             Idle();
         }
 
-        VALUE _Follow() [1, 1000]
+        VALUE _Follow() [1, 100]
         MEETS {
             Idle();
         }
 
-        VALUE _Freeze(?a) [1, 10]
+        VALUE _Freeze(?a) [1, 100]
         MEETS {
             Idle();
         }
 
-        VALUE _Help(?a, ?h) [1, 1000]
+        VALUE _Help(?a, ?h) [1, 100]
         MEETS {
             Idle();
         }
 
-        VALUE _NavigateTo(?e) [10, 1000]
+        VALUE _NavigateTo(?e) [1, 100]
         MEETS {
             Idle();
         }
@@ -217,17 +224,17 @@ DOMAIN TRIFFID_INTEGRATION {
             Idle();
         }
 
-        VALUE _ReturnToBase(?a) [1, 1000]
+        VALUE _ReturnToBase(?a) [1, 100]
         MEETS {
             Idle();
         }
 
-        VALUE _ReturnToBaseFetch(?a, ?o) [1, 1000]
+        VALUE _ReturnToBaseFetch(?a, ?o) [1, 100]
         MEETS {
             Idle();
         }
 
-        VALUE _Stop() [1, 10]
+        VALUE _Stop() [1, 100]
         MEETS {
             Idle();
         }
@@ -288,18 +295,43 @@ DOMAIN TRIFFID_INTEGRATION {
         }
 
         // navigate request assigned to UGV
-        VALUE IntegrationTest() {
+        VALUE IntegrationTest1() {
+
+            d1 UGV.tasks._NavigateTo(?p1);
+            d2 UGV.tasks._NavigateTo(?p2);
+            
+            d1 BEFORE [0,+INF] d2;
+
+            ?p1 = tp3;
+            ?p2 = tp2;
+        }
+
+        VALUE IntegrationTest2() {
 
             d1 UGV.tasks._NavigateTo(?p1);
             d2 UGV.tasks._NavigateTo(?p2);
             d3 UGV.tasks._NavigateTo(?p3);
+            d4 UGV.tasks._NavigateTo(?p4);
 
+            d5 UGV.tasks._NavigateTo(?p5);
+            d6 UGV.tasks._NavigateTo(?p6);
+            d7 UGV.tasks._NavigateTo(?p7);
+
+            
             d1 BEFORE [0,+INF] d2;
             d2 BEFORE [0,+INF] d3;
+            d3 BEFORE [0,+INF] d4;
+            d4 BEFORE [0,+INF] d5;
+            d5 BEFORE [0,+INF] d6;
+            d6 BEFORE [0,+INF] d7;
 
-            ?p1 = tg1;
-            ?p2 = tg2;
-            ?p3 = tg3;
+            ?p1 = tp3;
+            ?p2 = tp4;
+            ?p3 = tp5;
+            ?p4 = tp4;
+            ?p5 = tp3;
+            ?p6 = tp2;
+            ?p7 = tp1;
         }
 
         VALUE NavigateTest(?g) {

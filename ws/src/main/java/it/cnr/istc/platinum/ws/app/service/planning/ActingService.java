@@ -16,7 +16,6 @@ import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.JsonMappingService;
 import it.cnr.istc.platinum.ws.app.service.middleware.mqtt.MqttBrokerService;
 import it.cnr.istc.pst.platinum.ai.framework.microkernel.lang.ex.SynchronizationCycleException;
 import it.cnr.istc.pst.platinum.control.acting.ActingAgentStatus;
-import it.cnr.istc.pst.platinum.control.acting.GoalOrientedActingAgent;
 import it.cnr.istc.pst.platinum.control.lang.AgentTaskDescription;
 import it.cnr.istc.pst.platinum.control.lang.ex.PlatformException;
 
@@ -38,13 +37,69 @@ public class ActingService {
     @Value("${service.acting.config.agent}")
     private String cfgFilePath;
 
-    private GoalOrientedActingAgent agent;
+private volatile MonitoredActingAgent agent;
+private volatile JsonNode lastExecution;
+private volatile String loadedModel;
+private volatile String loadedModelDigest;
+@Autowired private PlanningService planning;
+
+public JsonNode getLastExecution() {
+    MonitoredActingAgent current = agent;
+    JsonNode result = current == null ? lastExecution : current.getLastExecution();
+    return result == null ? null : result.deepCopy();
+}
+
+public JsonNode getModelInfo() {
+    var result = new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode();
+    String selected = planning.getDomainDescriptionFile();
+    result.put("selected", selected);
+    result.put("loaded", loadedModel);
+    boolean changed = false;
+    if (loadedModel != null) {
+        try { changed = !loadedModel.equals(selected) || !loadedModelDigest.equals(digest(java.nio.file.Files.readAllBytes(java.nio.file.Path.of(selected)))); }
+        catch (Exception ex) { changed = true; }
+    }
+    result.put("requiresSetup", loadedModel == null || changed);
+    return result;
+}
+
+private static String digest(byte[] bytes) {
+    try { return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes)); }
+    catch (java.security.NoSuchAlgorithmException ex) { throw new IllegalStateException(ex); }
+}
+
+// Snapshot the selected DDL so later uploads cannot silently change a running agent.
+String prepareSelectedModel(String configuration) throws PlannerConfigurationException {
+    String selected = planning.getDomainDescriptionFile();
+    if (selected == null) throw new PlannerConfigurationException("Select a domain in Model setup before setting up the acting agent.");
+    try {
+        byte[] domain = java.nio.file.Files.readAllBytes(java.nio.file.Path.of(selected));
+        var properties = new java.util.Properties();
+        try (var input = java.nio.file.Files.newInputStream(java.nio.file.Path.of(configuration))) { properties.load(input); }
+        var folder = java.nio.file.Path.of(getAgentWorkingFolder()).toAbsolutePath();
+        java.nio.file.Files.createDirectories(folder);
+        var snapshot = folder.resolve("active-model.ddl");
+        java.nio.file.Files.write(snapshot, domain);
+        properties.setProperty("model", snapshot.toString());
+        var generated = folder.resolve("active-agent.properties");
+        try (var output = java.nio.file.Files.newOutputStream(generated)) { properties.store(output, "Acting configuration using the selected Model setup domain"); }
+        loadedModel = selected;
+        loadedModelDigest = digest(domain);
+        return generated.toString();
+    } catch (java.io.IOException ex) {
+        throw new PlannerConfigurationException("Unable to load the selected domain or agent configuration: " + ex.getMessage());
+    }
+}
+
 
     @Autowired
     private JsonMappingService mapper;
 
     @Autowired
     private MqttBrokerService broker;
+
+    @Autowired
+    private it.cnr.istc.platinum.ws.app.service.middleware.mqtt.ActingMonitorService monitor;
 
     /**
      * 
@@ -73,13 +128,14 @@ public class ActingService {
      * Return acting agent status
      * @return
      */
+    public JsonNode getExecutingGoal() {
+        MonitoredActingAgent current = this.agent;
+        return current == null ? null : current.getExecutingGoal();
+    }
+
     public ActingAgentStatus getStatus() {
-        // check agent status
-        if (this.agent == null) {
-            return ActingAgentStatus.OFFLINE;
-        } else {
-            return this.agent.getStatus();
-        }
+        MonitoredActingAgent current = this.agent;
+        return current == null ? ActingAgentStatus.OFFLINE : current.getStatus();
     }
 
     /**
@@ -92,6 +148,11 @@ public class ActingService {
      * @throws PlatformException 
      */
     public void setup(String cfgFile) throws PlannerConfigurationException, PlatformException {
+        if (getStatus() != ActingAgentStatus.OFFLINE && getStatus() != ActingAgentStatus.READY && getStatus() != ActingAgentStatus.RUNNING)
+            throw new PlannerConfigurationException("Stop the agent before changing its model while a goal is active.");
+        if (planning.getDomainDescriptionFile() == null)
+            throw new PlannerConfigurationException("Select a domain in Model setup first.");
+        this.monitor.clearPending();
 
         // check if an acting agent is running
         if (this.agent != null) {
@@ -118,12 +179,17 @@ public class ActingService {
 
                 // disconnect from broker if necessary 
                 this.broker.disconnect();
+                this.lastExecution = this.agent.getLastExecution();
+                this.agent = null;
+                this.loadedModel = null;
+                this.loadedModelDigest = null;
             }
         }
 
 
         try {
 
+            cfgFile = prepareSelectedModel(cfgFile);
             // connect to broker - connection is mandatory for the acting service
             if (!this.broker.connect()) {
                 throw new PlannerConfigurationException("Error while connecting to MQTT broker instance (mandatory for acting service)");
@@ -132,10 +198,14 @@ public class ActingService {
             // create instance
             logger.info("Instantiate an agent on the configuration file [" + cfgFile + "]");
             // create agent instance
-            this.agent = new GoalOrientedActingAgent(cfgFile);
+            this.agent = new MonitoredActingAgent(cfgFile, this.mapper);
+            this.lastExecution = null;
 
-        } catch (MqttException ex) {
-            throw new PlannerConfigurationException("MQTT Connection error: " + ex.getMessage());
+        } catch (MqttException | RuntimeException | PlannerConfigurationException ex) {
+            this.broker.disconnect();
+            loadedModel = null;
+            loadedModelDigest = null;
+            throw new PlannerConfigurationException("Unable to prepare acting agent: " + ex.getMessage());
         }
     }
 
@@ -221,6 +291,7 @@ public class ActingService {
      * @throws PlatformException 
      */
     public void stop() throws InterruptedException, PlannerConfigurationException, PlatformException {
+        this.monitor.clearPending();
 
         // check if an agent has been setup
         if (this.agent == null) {
@@ -241,7 +312,10 @@ public class ActingService {
 
             // ensure close connection with the broker 
             this.broker.disconnect();
-            // clear agent data structure
+            // Preserve the terminal outcome after Stop, including interruption.
+            this.lastExecution = this.agent.getLastExecution();
+            this.loadedModel = null;
+            this.loadedModelDigest = null;
             this.agent = null;
        }
     }       

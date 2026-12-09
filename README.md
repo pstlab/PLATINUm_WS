@@ -1,37 +1,148 @@
-# PLATINUm Web Application and REST API endpoint
+# PLATINUm Web Application
 
+PLATINUm-WS exposes timeline-based planning and acting through a Spring Boot web interface and REST API. Operators can select or author a domain, generate a plan for a problem, run an acting agent, and monitor command execution over MQTT.
 
-## Deployment based on Docker 
+## Pages and workflow
 
-In case the deployed docker container should contact a MQTT broker on a docker container hosted by the same machine, the two containers should share the same docker network in order to communicate properly. 
+| Page | Purpose |
+| --- | --- |
+| **Home** (`/`) | Application guide, REST reference, request examples, and execution semantics. |
+| **Model setup** (`/configure`) | Select a predefined scenario, upload DDL/PDL files, or edit and submit each input. On desktop, scenario selection and uploads are on the left and the editors are on the right; these stack vertically on smaller screens. |
+| **Planning** (`/plan`) | Synthesize a plan from the selected domain and problem. Controls and timelines appear on the left, with scrollable plan JSON on the right when available. |
+| **Acting** (`/acting`) | Set up/start/stop the agent, submit goals, inspect current/last execution and its plan, monitor MQTT dispatch and feedback, and publish manual test feedback. |
 
-See the commands below for a possible configuration of the two docker containers on the same host machine
+`/write` redirects to the editor section of Model setup. Mixed is hidden from navigation; its existing route remains available.
 
-First create a docker network 
+### One selected domain for Planning and Acting
 
+Model setup selects a DDL domain and, for offline planning, a PDL problem. Writing or uploading one input selects that input; choosing a predefined scenario selects both. **Use DDL/PDL for planning** saves and selects server inputs; **Download** saves a local file. Editor drafts live in browser local storage and do not automatically reflect uploaded files or a selected scenario.
+
+Acting uses the **last selected domain from Model setup**, including selections made through the planning API. Setup copies that domain to `active-model.ddl` in the agent working folder and generates `active-agent.properties` from the configured agent properties, overriding its `model` path. Planner, executive, and platform configuration remain based on the configured agent properties. No separate DDL upload is needed on the Acting page.
+
+The Acting page shows the selected and loaded domain and whether another setup is required. After editing/uploading/selecting a new domain, **Stop → Setup → Start** to load it into the agent. Changes do not silently replace the running model. The selected filenames and execution history are in-memory state; after an application restart, select the domain again. Saved files remain on disk.
+
+The PDL used for Planning is **not automatically sent as an acting goal**. Submit the desired goals/facts as JSON after the agent is ready. Agent Setup/Start buttons are separate; the REST `/api/act/prepare` endpoint performs both operations.
+
+### Execution monitoring
+
+The left side of Acting contains the agent state, current execution goal (or last execution result), its compact plan, lifecycle controls, goal editor, and deployment mapping upload. The right side has an expanded broker-information panel aligned with the manual-feedback panel. Below them, dispatch and feedback feeds show newest messages first, with highlighted latest JSON.
+
+The compact execution plan comes from the **active goal's own plan**, using the same JSON mapping as the planning API. It does not substitute the unrelated last offline plan. Bars show earliest start plus minimum duration in model time; they are not token-completion indicators.
+
+**Completed successfully** means the executive returned a successful execution result. The terminal result remains visible after the agent returns to idle and is retained after Stop until a new setup replaces the agent. Interruption, abort, and replanning outcomes are distinguished. An empty feedback queue alone does not establish completion: more tokens may be scheduled later, and some internal tokens are never dispatched through MQTT.
+
+Observed dispatch/feedback counts describe only the recent monitor history. They can be incomplete after connection gaps or history eviction; executive status is authoritative for completion.
+
+### MQTT and manual feedback
+
+The monitor uses a dedicated server-side MQTT client with the existing broker settings. Credentials stay on the server. It subscribes while viewers poll the Acting page and disconnects after 60 seconds without viewers. Connections retry automatically. Histories hold at most 100 messages per topic; oversized payloads are truncated for display.
+
+The current version assumes **one exact dispatch/feedback topic pair and one outstanding command**. Configure these properties to match the deployment XML:
+
+```properties
+service.acting.monitor.dispatch-topic=planner/triffid/robot/dispatch
+service.acting.monitor.feedback-topic=planner/triffid/robot/feedback
 ```
-docker network create platynet
+
+The page shows the configured broker hostname/IP, port, transport, and topics. It does not resolve a hostname to a separate IP address. Multiple topic pairs are not supported by this monitor yet.
+
+Manual feedback targets the latest unanswered live command and displays its component, predicate, parameters, and command ID. The executive feedback format is:
+
+```json
+{"tokenId": 123, "code": 0}
 ```
 
-Then create the container with the MQTT broker as follows:
+Codes: `0` success, `1` failure, `2` interrupted. Use the command's top-level `tokenId`, not its nested execution-token ID. The server derives this identifier from the pending dispatch; the browser sends its monitor sequence and chosen code. Retained commands are history only. Stale, answered, disconnected, or non-executing requests are rejected. Feedback is published with QoS 1 and `retain=false`; duplicate delivery is possible with MQTT QoS 1.
 
+This is real feedback to the executive, intended for testing. Publication success confirms broker delivery, not executive processing. If delivery is unconfirmed, inspect the received feedback before retrying; the UI does not automatically retry publication.
+
+## REST API
+
+Default base URL: `http://localhost:8181/api`. Adapt the host, port, and context path to your deployment. JSON writes use `Content-Type: application/json`; uploads use multipart form data. Configured file and total request limits are 10 MB.
+
+| Method | Path (after `/api`) | Input / response |
+| --- | --- | --- |
+| GET | `/plan/domain/list` | Domain-library filenames. |
+| GET | `/plan/problem/list` | Problem-library filenames. |
+| POST | `/plan/domain/write` | `{"model":"DDL text"}`; save and select domain. |
+| POST | `/plan/problem/write` | `{"problem":"PDL text"}`; save and select problem. |
+| POST | `/plan/domain/upload` | Multipart `fileDdl`; save/select domain. |
+| POST | `/plan/problem/upload` | Multipart `filePdl`; save/select problem. |
+| POST | `/plan/synthesis` | No body; returns `{"status":"ok","plan":{...}}`. |
+| GET | `/plan/last` | Last offline plan object, or `204` if none exists. |
+| GET | `/act/status` | Agent `status` and `message`. |
+| POST | `/act/model/upload` | Compatibility multipart `fileDdl`; saves `model.ddl` and selects the shared domain. Requires subsequent setup. |
+| POST | `/act/deployment/upload` | Multipart `mappingFile`; saves `mqtt_middleware.xml`. |
+| POST | `/act/prepare` | Set up from selected domain and start agent. |
+| POST | `/act/goal` | Buffer JSON goals/facts when READY or RUNNING. |
+| POST | `/act/stop` | Stop agent and release resources. |
+| GET | `/act/monitor` | State, selected/loaded model, current goal and plan, last outcome, broker address, histories and pending command. Keeps monitor subscription active. |
+| POST | `/act/monitor/feedback` | `{"sequence":12,"code":0}` from the pending monitor entry; publishes feedback for that command while EXECUTING. |
+
+Goal requests require a non-empty `goals` array and may include `facts`. Each token requires `component` and `predicate` strings. Optional `parameters` is an array of strings; optional `start`, `end`, and `duration` are ordered pairs of 64-bit integer bounds. Names and parameters must match the selected domain.
+
+Controller-handled errors generally contain `status`/`message`; monitor errors contain `message`. Common HTTP statuses: `400` invalid input, `409` unavailable scenario/agent/dispatch state, `415` unsupported content type, `422` synthesis failure, `500` server failure, and `502` unconfirmed manual-feedback delivery. Check HTTP status before interpreting the payload. Storage success does not validate domain semantics or guarantee a solution.
+
+Example planning sequence:
+
+```sh
+BASE=http://localhost:8181/api
+curl -f -F 'fileDdl=@domain.ddl' "$BASE/plan/domain/upload"
+curl -f -F 'filePdl=@problem.pdl' "$BASE/plan/problem/upload"
+curl -f -X POST "$BASE/plan/synthesis"
+curl -i "$BASE/plan/last"
 ```
-docker run --network platynet -p 1883:1883 --name mqtt-broker -v "$HOME/opt/mosquitto:/mosquitto" -it -d eclipse-mosquitto
+
+For acting, reuse that selected domain:
+
+```sh
+curl -f -F 'mappingFile=@mqtt_middleware.xml' "$BASE/act/deployment/upload"
+curl -f -X POST "$BASE/act/prepare"
+curl -f "$BASE/act/status"
+# Once READY or RUNNING, submit a model-specific goal.json:
+curl -f -H 'Content-Type: application/json' --data-binary @goal.json "$BASE/act/goal"
+curl -f "$BASE/act/monitor"
+# Stop when required:
+curl -f -X POST "$BASE/act/stop"
 ```
 
-Here we are assuming the mqtt broker use specific configuration file under the folder ```$HOME/opt/mosquitto/config``` requiring authentication to acccess the broker. You might test the broker using clients or applications like MQTT Explorer.
+## Build and configuration
 
-Create the container running the PLATINUm WS as Springboot application
+The Spring Boot project is under `ws/`. Use Java 17+ and Maven (or the included Maven wrapper). The project depends on the PLATINUm `3.0.0-SNAPSHOT` artifact: make it available in your local Maven repository or configure access to the repository declared in `pom.xml`. A newer snapshot referenced by repository metadata must be available before an offline build can resolve it.
 
-```
-docker run --network platynet -p 8080:8080 --name platinum_ws -it -d pstlab/platinum_ws
-```
-
-When the container is ready, simply access the container the install/run the java web application:
-
-```
-docker exec -it platinum_ws /bin/bash
-/root/bin/install_and_run_platinum_ws
+```sh
+cd ws
+mvn test
+mvn package -DskipTests
+java -jar target/ws-0.0.1-SNAPSHOT.jar
 ```
 
+Configure `ws/src/main/resources/application.properties` or Spring Boot external configuration before deployment:
 
+- `server.port`: default `8181`.
+- `application.home`: absolute runtime data directory, ending in `/` for the existing path configuration.
+- `service.planner.working`, `.config.domains`, `.config.problems`: planning inputs and scenario libraries under application home.
+- `service.acting.working`, `.config.agent`: acting working folder and agent properties under application home.
+- Agent properties: planner/executive classes, platform class, and `platform_config_file`. Ensure the mapping path points to the file your deployment upload updates. Setup overrides the `model` entry with its selected-domain snapshot.
+- `service.mqtt.broker.uri`, `.user`, `.passwd`, `.publish`: executive/planner broker configuration. Acting requires the broker; the existing broker service expects `.publish=yes` to connect. The dedicated dashboard monitor connects independently while viewed.
+- `service.mqtt.topic.plan`: optional plan publication topic.
+- `service.acting.monitor.dispatch-topic` / `.feedback-topic`: monitored pair, matching the deployment mapping.
+- `spring.data.mongodb.uri`: MongoDB used for symbol grounding.
+
+Create/populate the configured runtime folders with domain/problem libraries, agent properties, and deployment mapping. Source resources are provided under `ws/src/main/resources`; ensure configured absolute paths point to your runtime files rather than another machine's directories. Supply broker/database settings for your environment rather than copying example credentials.
+
+The browser loads Bootstrap, Monaco, JSONEditor, and the Planning timeline library from CDNs; those features require access to their assets.
+
+### Containers
+
+If the application and MQTT broker run in separate containers on the same host, place them on a shared Docker network and configure the broker URI using its container hostname (for example `tcp://mqtt-broker:1883`). `localhost` inside a container refers to that container. Publish the configured web port (default `8181`) and mount/populate the runtime data directory used by `application.home`.
+
+### Validation
+
+Java tests are in `ws/src/test/java`; JavaScript checks can be run with:
+
+```sh
+node --test ws/src/test/js/acting-monitor.test.js
+```
+
+Targeted tests cover rendered pages, shared model snapshots, execution summaries, MQTT message correlation, and feedback validation without contacting the live broker. Live end-to-end testing still requires an appropriate domain, goal, mapping, MQTT broker, and execution platform (or manual test feedback).

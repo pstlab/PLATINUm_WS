@@ -2,7 +2,7 @@
     "goals": [
       {
         "component": "Test",
-        "predicate": "IntegrationTest",
+        "predicate": "IntegrationTest2",
         "parameters": [],
         "start": [
           0,

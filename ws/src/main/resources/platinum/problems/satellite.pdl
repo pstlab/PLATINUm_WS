@@ -5,7 +5,4 @@ PROBLEM ACTA_SATELLITE_Problem (DOMAIN ACTA_SATELLITE)
 	win1 <fact> Window.channel.Visible() AT [5, 15] [80, 90] [75, 85];
 
 	g0 <goal> PointingMode.pm.Science() AT [0, +INF] [0, +INF] [0, +INF];
-	g1 <goal> PointingMode.pm.Science() AT [0, +INF] [0, +INF] [0, +INF];
-	
-	g0 BEFORE [0, +INF] g1;
 }
