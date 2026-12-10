@@ -28,6 +28,8 @@ import jakarta.annotation.PreDestroy;
 @Service
 public class MqttBrokerService implements MqttCallbackExtended {
 
+    @Autowired private it.cnr.istc.platinum.ws.app.service.analytics.Analytics analytics;
+
     private static final Logger logger = LoggerFactory.getLogger(MqttBrokerService.class);
 
     @Value("${service.mqtt.broker.uri}")
@@ -202,7 +204,12 @@ public class MqttBrokerService implements MqttCallbackExtended {
             // create mqtt message with paylod
             MqttMessage message = new MqttMessage(payload.getBytes());
             message.setQos(1);
+            String session = it.cnr.istc.platinum.ws.app.service.middleware.mqtt.platform.MqttPlatformProxy.PUBLISH_SESSION.get();
+            if (analytics != null && session != null) analytics.record("acting", session, "MQTT_PUBLISH_STARTED",
+                new org.bson.Document("topic", topic).append("commandId", cmd.getId()).append("json", payload), new org.bson.Document());
             client.publish(topic, message);
+            if (analytics != null && session != null) analytics.record("acting", session, "MQTT_PUBLISH_ACKNOWLEDGED",
+                new org.bson.Document("topic", topic).append("commandId", cmd.getId()), new org.bson.Document());
             logger.info("Platform command published to \"" + topic + "\""); 
 
         } else {

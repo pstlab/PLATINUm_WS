@@ -42,6 +42,7 @@ private volatile JsonNode lastExecution;
 private volatile String loadedModel;
 private volatile String loadedModelDigest;
 @Autowired private PlanningService planning;
+@Autowired private it.cnr.istc.platinum.ws.app.service.analytics.Analytics analytics;
 
 public JsonNode getLastExecution() {
     MonitoredActingAgent current = agent;
@@ -198,7 +199,9 @@ String prepareSelectedModel(String configuration) throws PlannerConfigurationExc
             // create instance
             logger.info("Instantiate an agent on the configuration file [" + cfgFile + "]");
             // create agent instance
+            this.monitor.resetSession();
             this.agent = new MonitoredActingAgent(cfgFile, this.mapper);
+            this.agent.configureAnalytics(analytics, cfgFile, loadedModel);
             this.lastExecution = null;
 
         } catch (MqttException | RuntimeException | PlannerConfigurationException ex) {
@@ -248,6 +251,7 @@ String prepareSelectedModel(String configuration) throws PlannerConfigurationExc
                 logger.info("Start goal oriented agent on the current acting context (blocking call)");
                 
                 // start agent process - blocking call
+                this.monitor.resetSession();
                 this.agent.start();
                 // setup agent - blocking call
                 this.agent.initialize();

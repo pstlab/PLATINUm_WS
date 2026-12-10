@@ -49,6 +49,12 @@ public class MqttFeedbackListener extends MqttMessageHandler<PlatformFeedback> {
         // parse payload as a JSON object
         JsonNode json = this.mapper.parse(payload);
 
+        if (json == null || !json.path("tokenId").isIntegralNumber() || !json.path("tokenId").canConvertToLong()
+                || !json.path("code").isIntegralNumber() || !json.path("code").canConvertToInt()
+                || json.path("code").asInt() < 0 || json.path("code").asInt() >= RESULT.length) {
+            throw new IOException("Expected an integer tokenId and a valid feedback code");
+        }
+
         // get token ID to retrieve the dispatched command
         long cmdId = json.get("tokenId").asLong();
         int code = json.get("code").asInt();

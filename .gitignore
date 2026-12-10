@@ -430,3 +430,6 @@ FodyWeavers.xsd
 
 # PROPERTIES file
 *.properties
+
+# Pending analytics events
+analytics-spool/

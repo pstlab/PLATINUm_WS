@@ -1,6 +1,6 @@
 # PLATINUm Web Application
 
-PLATINUm-WS exposes timeline-based planning and acting through a Spring Boot web interface and REST API. Operators can select or author a domain, generate a plan for a problem, run an acting agent, and monitor command execution over MQTT.
+PLATINUm-WS exposes timeline-based planning and acting through a Spring Boot web interface and REST API. Operators can select or author a domain, generate a plan for a problem, run an acting agent, monitor command execution over MQTT, and analyze persistent session reports.
 
 ## Pages and workflow
 
@@ -10,6 +10,7 @@ PLATINUm-WS exposes timeline-based planning and acting through a Spring Boot web
 | **Model setup** (`/configure`) | Select a predefined scenario, upload DDL/PDL files, or edit and submit each input. On desktop, scenario selection and uploads are on the left and the editors are on the right; these stack vertically on smaller screens. |
 | **Planning** (`/plan`) | Synthesize a plan from the selected domain and problem. Controls and timelines appear on the left, with scrollable plan JSON on the right when available. |
 | **Acting** (`/acting`) | Set up/start/stop the agent, submit goals, inspect current/last execution and its plan, monitor MQTT dispatch and feedback, and publish manual test feedback. |
+| **Analytics** (`/analytics`) | Browse persistent reports, compare measurements, inspect session events, and export CSV or JSON. |
 
 `/write` redirects to the editor section of Model setup. Mixed is hidden from navigation; its existing route remains available.
 
@@ -19,7 +20,7 @@ Model setup selects a DDL domain and, for offline planning, a PDL problem. Writi
 
 Acting uses the **last selected domain from Model setup**, including selections made through the planning API. Setup copies that domain to `active-model.ddl` in the agent working folder and generates `active-agent.properties` from the configured agent properties, overriding its `model` path. Planner, executive, and platform configuration remain based on the configured agent properties. No separate DDL upload is needed on the Acting page.
 
-The Acting page shows the selected and loaded domain and whether another setup is required. After editing/uploading/selecting a new domain, **Stop → Setup → Start** to load it into the agent. Changes do not silently replace the running model. The selected filenames and execution history are in-memory state; after an application restart, select the domain again. Saved files remain on disk.
+The Acting page shows the selected and loaded domain and whether another setup is required. After editing/uploading/selecting a new domain, **Stop → Setup → Start** to load it into the agent. Changes do not silently replace the running model. After an application restart, select the domain again. Saved model files remain on disk, and persisted session reports remain available in Analytics. The live Acting dashboard keeps its recent state in memory.
 
 The PDL used for Planning is **not automatically sent as an acting goal**. Submit the desired goals/facts as JSON after the agent is ready. Agent Setup/Start buttons are separate; the REST `/api/act/prepare` endpoint performs both operations.
 
@@ -127,7 +128,8 @@ Configure `ws/src/main/resources/application.properties` or Spring Boot external
 - `service.mqtt.broker.uri`, `.user`, `.passwd`, `.publish`: executive/planner broker configuration. Acting requires the broker; the existing broker service expects `.publish=yes` to connect. The dedicated dashboard monitor connects independently while viewed.
 - `service.mqtt.topic.plan`: optional plan publication topic.
 - `service.acting.monitor.dispatch-topic` / `.feedback-topic`: monitored pair, matching the deployment mapping.
-- `spring.data.mongodb.uri`: MongoDB used for symbol grounding.
+- `spring.data.mongodb.uri` configures the shared MongoDB client for symbol grounding and analytics.
+- `service.analytics.*` sets the report database, collection names, and retry journal directory. The checked-in configuration uses database `platinum` and collections `analytics_planning`, `analytics_acting`, `analytics_requests`, and `analytics_session_events`.
 
 Create/populate the configured runtime folders with domain/problem libraries, agent properties, and deployment mapping. Source resources are provided under `ws/src/main/resources`; ensure configured absolute paths point to your runtime files rather than another machine's directories. Supply broker/database settings for your environment rather than copying example credentials.
 
@@ -146,3 +148,13 @@ node --test ws/src/test/js/acting-monitor.test.js
 ```
 
 Targeted tests cover rendered pages, shared model snapshots, execution summaries, MQTT message correlation, and feedback validation without contacting the live broker. Live end-to-end testing still requires an appropriate domain, goal, mapping, MQTT broker, and execution platform (or manual test feedback).
+
+## Analytics
+
+The server records new activity while the Analytics and Acting tabs are closed. Planning reports retain the DDL and PDL used for synthesis, the outcome, solver time, search steps, and the resulting plan and quality measurements when available. Acting reports grow as each goal is buffered, planned, executed, or repaired. Inspect the goal and model, each generated plan, dispatch and feedback events, and the executive outcome.
+
+1. Open **Analytics**, choose **Acting**, **Planning**, or **Requests**, and apply the optional status and date filters with **Refresh**.
+2. Select a metric to compare the sessions on the current page. For example, compare solving time or search steps in Planning, or execution and repair time in Acting.
+3. Choose **Inspect** and expand events to see their payloads. Use **Export filtered CSV** for summaries across all matching pages, **Export events CSV** for one session’s event history, or **Download session JSON** for the full report with nested inputs and plans.
+
+During a MongoDB outage, the application queues writes in the local journal and retries them. Keep that directory on persistent storage and check the storage banner before exporting a recent session. Reports still open from an earlier application run have an unknown final outcome. See [Persistent analytics](docs/analytics.md) for metric definitions, storage behavior, and API routes.

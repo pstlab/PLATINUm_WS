@@ -28,6 +28,12 @@ public org.springframework.http.ResponseEntity<java.util.Map<String, String>> mo
         result.set("model", acting.getModelInfo());
         return result;
     }
+    @DeleteMapping("/history/{feed}")
+    @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    public void clearHistory(@PathVariable String feed) {
+        monitor.clearHistory(feed);
+    }
+
     @PostMapping(value = "/feedback", consumes = "application/json")
     public ObjectNode feedback(@RequestBody JsonNode request) {
         if (acting.getStatus() != it.cnr.istc.pst.platinum.control.acting.ActingAgentStatus.EXECUTING)

@@ -22,6 +22,7 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
 import org.slf4j.*;
+import it.cnr.istc.platinum.ws.app.service.analytics.*;
 
 import it.cnr.istc.platinum.ws.app.service.ex.CommandMqttPublisherException;
 import it.cnr.istc.pst.platinum.ai.executive.pdb.ExecutionNode;
@@ -33,6 +34,75 @@ import it.cnr.istc.pst.platinum.control.platform.PlatformProxy;
  * 
  */
 public class MqttPlatformProxy extends PlatformProxy {
+
+    public static final ThreadLocal<String> PUBLISH_SESSION = new ThreadLocal<>();
+    private volatile Analytics analytics;
+    private volatile String session;
+    private record Dispatch(String session, long started) {}
+    private final Map<Long, Dispatch> dispatches = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public void setAnalytics(Analytics analytics) { this.analytics = analytics; }
+    public void setAnalyticsSession(String session) { this.session = session; }
+
+    private org.bson.Document command(PlatformCommand command) {
+        var node = command.getNode();
+        return new org.bson.Document("commandId", command.getId()).append("planTokenId", node.getId())
+            .append("component", node.getComponent()).append("signature", node.getGroundSignature())
+            .append("commandType", command.getCommandType())
+            .append("parameters", java.util.Arrays.asList(command.getParamValues()));
+    }
+
+    private void publish(MqttCommandPublisher publisher, PlatformCommand cmd) throws CommandMqttPublisherException {
+        String id = session;
+        if (analytics != null && id != null) {
+            dispatches.put(cmd.getId(), new Dispatch(id, System.nanoTime()));
+            analytics.record("acting", id, "DISPATCH_ATTEMPT",
+                command(cmd).append("topic", publisher.getTopic()), new org.bson.Document());
+        }
+        dispatchedIndex.put(cmd.getId(), cmd);
+        try {
+            PUBLISH_SESSION.set(id);
+            try { publisher.publish(cmd); }
+            finally { PUBLISH_SESSION.remove(); }
+            if (analytics != null && id != null) analytics.record("acting", id, "DISPATCH_RETURNED",
+                command(cmd).append("topic", publisher.getTopic()), new org.bson.Document());
+        } catch (CommandMqttPublisherException e) {
+            dispatchedIndex.remove(cmd.getId());
+            if (analytics != null && id != null) analytics.record("acting", id, "DISPATCH_FAILED",
+                command(cmd).append("error", e.toString()), new org.bson.Document());
+            throw e;
+        }
+    }
+
+    public void receivedFeedback(String topic, org.eclipse.paho.client.mqttv3.MqttMessage message) {
+        if (analytics == null) return;
+        String raw = new String(message.getPayload(), java.nio.charset.StandardCharsets.UTF_8);
+        var payload = new org.bson.Document("topic", topic).append("rawPayload", raw).append("qos", message.getQos())
+            .append("retained", message.isRetained()).append("duplicate", message.isDuplicate());
+        Dispatch dispatch = null;
+        try {
+            var id = FEEDBACK_JSON.readTree(raw).path("tokenId");
+            if (id.isIntegralNumber() && id.canConvertToLong()) dispatch = dispatches.get(id.asLong());
+        } catch (java.io.IOException ignored) { }
+        if (dispatch != null) {
+            payload.put("dispatchToReceiptMs", ReportData.elapsed(dispatch.started()));
+            analytics.record("acting", dispatch.session(), "FEEDBACK_RECEIVED", payload, new org.bson.Document());
+        } else {
+            String id = analytics.begin("requests", payload);
+            analytics.record("requests", id, "UNMATCHED_FEEDBACK", new org.bson.Document(), new org.bson.Document("status", "UNMATCHED"));
+        }
+    }
+
+    private static final com.fasterxml.jackson.databind.ObjectMapper FEEDBACK_JSON = new com.fasterxml.jackson.databind.ObjectMapper();
+
+    @Override public void notify(it.cnr.istc.pst.platinum.control.lang.PlatformFeedback feedback) {
+        if (analytics != null) {
+            var dispatch = dispatches.get(feedback.getCmd().getId());
+            if (dispatch != null) analytics.record("acting", dispatch.session(), "FEEDBACK_FORWARDED",
+                command(feedback.getCmd()).append("result", feedback.getType().name()), new org.bson.Document());
+        }
+        super.notify(feedback);
+    }
 
     private static final Logger logger = LoggerFactory.getLogger(MqttPlatformProxy.class);
 
@@ -73,6 +143,7 @@ public class MqttPlatformProxy extends PlatformProxy {
         this.command2dispatchTopic.clear();
         this.topic2publisher.clear();
         this.dispatchedIndex.clear();
+        this.dispatches.clear();
         this.subscribedTopics.clear();
 
         try {
@@ -325,9 +396,7 @@ public class MqttPlatformProxy extends PlatformProxy {
             // get message publisher
             MqttCommandPublisher publisher = this.topic2publisher.get(topic);
             // publish message
-            publisher.publish(cmd);
-            // add command to dispatched index
-            this.dispatchedIndex.put(cmd.getId(), cmd);
+            publish(publisher, cmd);
 
         } catch (CommandMqttPublisherException ex) {
             // throw platform exception
@@ -383,9 +452,7 @@ public class MqttPlatformProxy extends PlatformProxy {
             // get message publisher
             MqttCommandPublisher publisher = this.topic2publisher.get(topic);
             // publish message
-            publisher.publish(cmd);
-            // add command to dispatched index
-            this.dispatchedIndex.put(cmd.getId(), cmd);
+            publish(publisher, cmd);
 
         } catch (CommandMqttPublisherException ex) {
             throw new PlatformException(ex.getMessage());
@@ -439,9 +506,7 @@ public class MqttPlatformProxy extends PlatformProxy {
             // get message publisher
             MqttCommandPublisher publisher = this.topic2publisher.get(topic);
             // publish message
-            publisher.publish(cmd);
-            // add command to dispatched index
-            this.dispatchedIndex.put(cmd.getId(), cmd);
+            publish(publisher, cmd);
 
         } catch (CommandMqttPublisherException ex) {
             throw new PlatformException(ex.getMessage());

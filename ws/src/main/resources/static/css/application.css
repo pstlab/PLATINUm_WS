@@ -71,3 +71,9 @@ main.container,div.container[layout\:fragment] { padding-bottom:32px; }
 #scenarioDescBox { background:#f7f9fc; color:var(--app-muted); font-size:.9rem; }
 #model-editor .row { --bs-gutter-x:16px; margin-left:-8px; margin-right:-8px; }
 @media (max-width:575px) { .app-panel { padding:16px; } }
+
+.analytics-scroll { max-height: 28rem; overflow: auto; }
+.analytics-bar { display: block; width: 100%; padding: .5rem 0; border: 0; background: transparent; text-align: left; color: var(--app-ink); }
+.analytics-bar span { display: block; height: .45rem; margin-top: .25rem; border-radius: .2rem; background: var(--app-blue); }
+.analytics-event { border-top: 1px solid var(--app-line); padding: .65rem 0; }
+.analytics-event pre { margin-top: .5rem; max-height: 20rem; }

@@ -73,4 +73,10 @@ class ModelSetupTemplateTest {
         assertTrue(html.contains("href=\"/test/configure#model-editor\""));
         assertFalse(html.contains("Open Write"));
     }
+    @Test void analyticsRendersContextRelativeLinks() {
+        var context = new Context(); context.setVariable("page", "analytics");
+        String html = engine().process("analytics", context);
+        assertTrue(html.contains("data-api=\"/test/api/analytics\""));
+        assertTrue(html.contains("src=\"/test/js/analytics.js\""));
+    }
 }

@@ -2,8 +2,10 @@ DOMAIN TRIFFID_INTEGRATION {
 
     TEMPORAL_MODULE tm = [0, 10000], 100;
 
+    PAR_TYPE NumericParameterType radius = [1, 100];
+
     PAR_TYPE EnumerationParameterType activate = {
-        true, false
+        True, False
     };
 
     PAR_TYPE EnumerationParameterType object = {
@@ -13,6 +15,7 @@ DOMAIN TRIFFID_INTEGRATION {
     PAR_TYPE EnumerationParameterType help = {
         medical
     };
+ 
 
     // symbols of detected entities
     PAR_TYPE EnumerationParameterType entity = {
@@ -259,7 +262,7 @@ DOMAIN TRIFFID_INTEGRATION {
             Idle();
         }
 
-        VALUE NavigateTo(?e) [60, 150]
+        VALUE NavigateTo(?e) [20, 1000]
         MEETS {
             Idle();
         }
@@ -297,13 +300,9 @@ DOMAIN TRIFFID_INTEGRATION {
         // navigate request assigned to UGV
         VALUE IntegrationTest1() {
 
-            d1 UGV.tasks._NavigateTo(?p1);
-            d2 UGV.tasks._NavigateTo(?p2);
-            
-            d1 BEFORE [0,+INF] d2;
+            d1 UGV.tasks._Explore(?p1);
 
-            ?p1 = tp3;
-            ?p2 = tp2;
+            ?p1 = ta1;
         }
 
         VALUE IntegrationTest2() {
@@ -311,27 +310,13 @@ DOMAIN TRIFFID_INTEGRATION {
             d1 UGV.tasks._NavigateTo(?p1);
             d2 UGV.tasks._NavigateTo(?p2);
             d3 UGV.tasks._NavigateTo(?p3);
-            d4 UGV.tasks._NavigateTo(?p4);
 
-            d5 UGV.tasks._NavigateTo(?p5);
-            d6 UGV.tasks._NavigateTo(?p6);
-            d7 UGV.tasks._NavigateTo(?p7);
-
-            
             d1 BEFORE [0,+INF] d2;
             d2 BEFORE [0,+INF] d3;
-            d3 BEFORE [0,+INF] d4;
-            d4 BEFORE [0,+INF] d5;
-            d5 BEFORE [0,+INF] d6;
-            d6 BEFORE [0,+INF] d7;
 
-            ?p1 = tp3;
-            ?p2 = tp4;
-            ?p3 = tp5;
-            ?p4 = tp4;
-            ?p5 = tp3;
-            ?p6 = tp2;
-            ?p7 = tp1;
+            ?p1 = tg1;
+            ?p2 = tg2;
+            ?p3 = tg3;
         }
 
         VALUE NavigateTest(?g) {

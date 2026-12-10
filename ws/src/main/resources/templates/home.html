@@ -12,6 +12,7 @@
         <p>PLATINUm-WS provides a workspace for preparing planning inputs, inspecting solutions, and connecting an acting agent to a deployment through an MQTT platform mapping. Its objective is to make planning and acting capabilities accessible to operators and external applications.</p>
         <nav class="d-flex flex-wrap gap-2" aria-label="Home page sections">
             <a class="btn btn-primary" href="#workflow">Application guide</a>
+            <a class="btn btn-outline-primary" href="#analytics-guide">Analytics guide</a>
             <a class="btn btn-outline-primary" href="#api">REST API reference</a>
             <a class="btn btn-outline-primary" href="#examples">Integration examples</a>
         </nav>
@@ -46,9 +47,21 @@
 
     <p class="field-help">Information, success, warning, and error messages appear above the workspace. Use the × button to dismiss a message; this does not undo the operation or change the selected model. Hover over action buttons for a short explanation. Expand Model and platform settings in Acting when you need deployment options.</p>
 
+    <section id="analytics-guide" class="card app-panel mb-4" aria-labelledby="analytics-guide-title">
+        <h2 id="analytics-guide-title" class="h5">Inspect session history in Analytics</h2>
+        <p>The server records new planning and acting activity even when the dashboard is closed. Planning reports include inputs, plans, solver time, search steps, and plan quality measurements when available. Acting reports follow each buffered goal through planning, dispatch, feedback, and any repair attempts.</p>
+        <ol>
+            <li>Choose <strong>Acting</strong>, <strong>Planning</strong>, or <strong>Requests</strong>. Set optional status and date filters, then select <strong>Refresh</strong>.</li>
+            <li>Choose a measurement to compare reports on the current page. Select <strong>Inspect</strong> and expand events to see inputs, plan versions, and command or feedback payloads.</li>
+            <li>Use <strong>Export filtered CSV</strong> for summaries across all matching pages, <strong>Export events CSV</strong> for the selected session’s events, or <strong>Download session JSON</strong> for the full report.</li>
+        </ol>
+        <p class="field-help">Check the storage banner for pending writes. Refresh after they are saved to see the latest events. The page shows times in your browser’s timezone. An unfinished session from an earlier application run has an unknown final outcome.</p>
+        <a class="btn btn-outline-primary align-self-start" th:href="@{/analytics}">Open Analytics</a>
+    </section>
+
     <section id="api" aria-labelledby="api-title" class="mb-5">
         <h2 id="api-title">REST API reference</h2>
-        <p>All paths below are relative to the application root and begin with <code>/api</code>. The configured local base URL is <code>http://localhost:8181/api</code>; use your deployment host, port, and context path when different. These endpoints return JSON, except an empty <code>204</code> response when no plan is available.</p>
+        <p>All paths below are relative to the application root and begin with <code>/api</code>. The configured local base URL is <code>http://localhost:8181/api</code>; use your deployment host, port, and context path when different. The endpoints return JSON unless the response is a CSV export or an empty <code>204</code> when no plan is available.</p>
         <p>Send JSON requests with <code>Content-Type: application/json</code>. File uploads use <code>multipart/form-data</code> with the field names listed below. The configured file and total request limits are 10 MB.</p>
         <h3 class="h5">Planning</h3>
         <div class="table-responsive"><table class="table table-striped table-bordered align-middle">
@@ -85,6 +98,9 @@
 <p>The Acting page preserves the last execution outcome. <strong>Completed successfully</strong> is based on the executive returning success, not on an empty MQTT queue. Observed dispatch/feedback counts cover only recent messages received by the monitor and may be incomplete after disconnects or history eviction. A completed plan can include internal tokens that never require MQTT dispatch. The compact timeline is a scheduled projection, not a live token-completion chart.</p><h3 class="h5">Goal token format</h3>
 
         <p>Each entry in <code>goals</code> or <code>facts</code> requires non-empty strings <code>component</code> and <code>predicate</code>. Optional <code>parameters</code> is an array of strings. Optional <code>start</code>, <code>end</code>, and <code>duration</code> each contain two ordered 64-bit integer bounds: <code>[minimum, maximum]</code>. Names, parameters, and temporal bounds must match the loaded model.</p>
+        <h3 class="h5">Analytics</h3>
+        <p>Use <code>GET /api/analytics/{kind}</code> to list reports. The activity kind can be <code>planning</code>, <code>acting</code>, or <code>requests</code>. Optional query parameters include <code>status</code>, <code>from</code> and <code>to</code> (ISO-8601 receipt timestamps), and <code>offset</code> for pagination.</p>
+        <p>Under <code>/api/analytics</code>, use <code>/{kind}/{id}/events</code> for event headers, <code>/events/{eventId}/payload</code> for event details, <code>/{kind}/export.csv</code> for filtered summaries, and <code>/{kind}/{id}/events.csv</code> or <code>/{kind}/{id}/export.json</code> for session exports. <code>GET /api/analytics/health</code> reports pending writes and storage errors.</p>
         <h3 class="h5">Responses and errors</h3>
         <p>Planning writes return <code>status</code> and <code>message</code>. Successful acting requests return the agent state in <code>status</code> and a <code>message</code>. Controller-handled errors use <code>{"status":"error","message":"…"}</code>; check the HTTP status before reading a successful result.</p>
         <ul>

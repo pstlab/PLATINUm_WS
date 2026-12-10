@@ -83,4 +83,32 @@ class ActingMonitorServiceTest {
     assertEquals(1883, snapshot.path("brokerPort").asInt());
     assertFalse(snapshot.toString().contains("password"));
 }
+    @Test void newSessionClearsBothFeedsAndAcceptsReusedCommandId() {
+        receive("dispatch", "{\"tokenId\":0,\"predicate\":\"old\"}", false);
+        long oldSequence = monitor.snapshot().path("pending").path("sequence").asLong();
+        receive("feedback", "{\"tokenId\":0,\"code\":0}", false);
+        monitor.resetSession();
+        assertTrue(monitor.snapshot().path("dispatches").isEmpty());
+        assertTrue(monitor.snapshot().path("feedbacks").isEmpty());
+        assertTrue(monitor.snapshot().path("pending").isNull());
+
+        receive("feedback", "{\"tokenId\":0,\"code\":0}", false);
+        receive("dispatch", "{\"tokenId\":0,\"predicate\":\"new\"}", false);
+        var snapshot = monitor.snapshot();
+        assertTrue(snapshot.path("pending").path("sequence").asLong() > oldSequence);
+        assertFalse(snapshot.path("feedbacks").get(0).has("commandPayload"));
+    }
+
+    @Test void manualClearPreservesPendingTargetAndFeedbackCorrelation() {
+        receive("dispatch", "{\"tokenId\":0,\"predicate\":\"move\"}", false);
+        monitor.clearHistory("dispatches");
+        assertTrue(monitor.snapshot().path("dispatches").isEmpty());
+        assertFalse(monitor.snapshot().path("pending").isNull());
+        receive("feedback", "{\"tokenId\":0,\"code\":0}", false);
+        assertTrue(monitor.snapshot().path("feedbacks").get(0).path("commandPayload").asText().contains("move"));
+        monitor.clearHistory("feedbacks");
+        assertTrue(monitor.snapshot().path("feedbacks").isEmpty());
+        receive("dispatch", "{\"tokenId\":0}", false);
+        assertTrue(monitor.snapshot().path("pending").isNull());
+    }
 }

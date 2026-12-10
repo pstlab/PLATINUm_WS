@@ -66,8 +66,8 @@ function agentStateDescription(state) {
 function observedFeedback(goal, dispatches, feedbacks) {
     if (!goal) return '';
     const start = Date.parse(goal.executionStartedAt), end = goal.executionEndedAt ? Date.parse(goal.executionEndedAt) : Infinity;
-    const ids = new Set(dispatches.filter(m => !m.retained && m.tokenId && Date.parse(m.receivedAt) >= start && Date.parse(m.receivedAt) <= end).map(m => m.tokenId));
-    const answered = new Set(feedbacks.filter(m => !m.retained && ids.has(m.tokenId) && [0,1,2].includes(parsePayload(m)?.code)).map(m => m.tokenId));
+    const ids = new Set(dispatches.filter(m => !m.retained && m.tokenId && Date.parse(m.receivedAt) >= start && Date.parse(m.receivedAt) <= end).map(m => m.sequence));
+    const answered = new Set(feedbacks.filter(m => !m.retained && ids.has(m.commandSequence) && [0,1,2].includes(parsePayload(m)?.code)).map(m => m.commandSequence));
     return ids.size ? `Observed on MQTT: ${ids.size} dispatched · ${answered.size} with feedback · ${ids.size - answered.size} awaiting feedback. (Recent monitor history.)` : 'No dispatches observed for this execution in the recent monitor history.';
 }
 if (typeof module !== 'undefined') module.exports = {feedbackRequest, prettyPayload, commandDescription, newestFirst, compactPlan, agentStateDescription, observedFeedback};
@@ -83,6 +83,7 @@ if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded
     const time = value => new Date(value).toLocaleTimeString();
     let pending = null, connected = false, sending = false, stopped = false, sendingTarget = null;
     const signatures = {};
+    let historyRevision = 0;
     function updateSend() {
         const code = Number(byId('feedback-code').value);
         const target = sending ? sendingTarget : pending;
@@ -96,11 +97,10 @@ if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded
         } else description.textContent = connected ? 'No unanswered command available for feedback.' : 'Waiting for a live MQTT connection.';
         byId('feedback-preview').textContent = target ? `{"tokenId":${target.tokenId},"code":${code}}` : '';
     }
-    function history(id, messages, dispatches) {
+    function history(id, messages) {
         messages = newestFirst(messages);
         const isFeedback = id === 'feedback-messages';
-        // A newly received dispatch may supply the label for a feedback message.
-        const signature = JSON.stringify([messages, isFeedback ? dispatches : []]);
+        const signature = JSON.stringify(messages);
         if (signatures[id] === signature) return;
         signatures[id] = signature;
         byId(isFeedback ? 'feedback-count' : 'dispatch-count').textContent = messages.length;
@@ -111,7 +111,7 @@ if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded
         if (!messages.length) host.append(node('p', 'Waiting for messages on this topic…', 'small text-secondary p-2'));
         messages.forEach((message, index) => {
             const data = parsePayload(message);
-            const matched = isFeedback && message.tokenId ? dispatches.find(item => item.tokenId === message.tokenId) : null;
+            const matched = isFeedback && message.commandPayload ? {payload: message.commandPayload, tokenId: message.tokenId} : null;
             const item = node('details', undefined, `message-card${index === 0 ? ' is-latest' : ''}`);
             item.dataset.sequence = String(message.sequence);
             const summary = node('summary');
@@ -182,8 +182,10 @@ if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded
         return data;
     }
     async function poll() {
+        const revision = historyRevision;
         try {
             const data = await readResponse(await fetch(root.dataset.monitorUrl, {signal: AbortSignal.timeout(8000), cache: 'no-store'}));
+            if (revision !== historyRevision) return;
             connected = data.connected;
             pending = data.publishing || data.agentStatus !== 'EXECUTING' ? null : data.pending;
             byId('monitor-status').textContent = connected ? '● MQTT connected · live topics' : (data.error || 'Connecting to MQTT…');
@@ -201,8 +203,8 @@ if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded
             const execution = data.currentGoal || data.lastExecution;
             renderGoal(execution, data.agentStatus);
             byId('execution-feedback-summary').textContent = observedFeedback(execution, data.dispatches, data.feedbacks);
-            history('dispatch-messages', data.dispatches, data.dispatches);
-            history('feedback-messages', data.feedbacks, data.dispatches);
+            history('dispatch-messages', data.dispatches);
+            history('feedback-messages', data.feedbacks);
         } catch (error) {
             connected = false; pending = null;
             byId('monitor-status').textContent = `Monitor unavailable: ${error.message}. Retrying…`;
@@ -215,6 +217,24 @@ if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded
             updateSend();
             if (!stopped) setTimeout(poll, 1500);
         }
+    }
+    for (const button of root.querySelectorAll('[data-clear-feed]')) {
+        button.onclick = async () => {
+            const feed = button.dataset.clearFeed;
+            const label = feed === 'dispatches' ? 'Dispatch' : 'Feedback';
+            button.disabled = true;
+            try {
+                const response = await fetch(`${root.dataset.monitorUrl}/history/${feed}`, {
+                    method: 'DELETE', signal: AbortSignal.timeout(8000)
+                });
+                if (!response.ok) await readResponse(response);
+                historyRevision++;
+                history(feed === 'dispatches' ? 'dispatch-messages' : 'feedback-messages', []);
+                byId('history-result').textContent = `${label} history cleared.`;
+            } catch (error) {
+                byId('history-result').textContent = `Could not clear ${label.toLowerCase()} history: ${error.message}`;
+            } finally { button.disabled = false; }
+        };
     }
     byId('feedback-code').onchange = updateSend;
     byId('send-feedback').onclick = async () => {

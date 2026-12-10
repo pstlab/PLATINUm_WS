@@ -35,6 +35,8 @@ public class ActingMonitorService implements MqttCallback {
     private volatile String error = "Waiting for monitor connection";
     private volatile long lastViewer;
     private long sequence;
+    // Separate correlation from the visible feed so clearing it cannot reopen an answered command.
+    private final java.util.LinkedHashMap<String, ObjectNode> recentCommands = new java.util.LinkedHashMap<>();
     private ObjectNode pending;
     private boolean publishing;
 
@@ -80,6 +82,21 @@ public class ActingMonitorService implements MqttCallback {
         if (old != null) {
             try { if (old.isConnected()) old.disconnect(1000); } catch (MqttException ignored) { }
             try { old.close(); } catch (MqttException ignored) { }
+        }
+    }
+
+    public synchronized void resetSession() {
+        dispatches.clear();
+        feedbacks.clear();
+        recentCommands.clear();
+        pending = null;
+    }
+
+    public synchronized void clearHistory(String feed) {
+        switch (feed) {
+            case "dispatches" -> dispatches.clear();
+            case "feedbacks" -> feedbacks.clear();
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown monitor feed");
         }
     }
 
@@ -129,12 +146,19 @@ try {
         if (topic.equals(dispatchTopic)) {
             if (token == null) { pending = null; return; }
             // QoS duplicates must not reopen an already answered command.
-            if (dispatches.stream().skip(1).anyMatch(item -> token.equals(item.path("tokenId").asText()))) return;
+            if (recentCommands.containsKey(token)) return;
             entry.put("tokenId", token);
+            recentCommands.put(token, entry.deepCopy());
+            if (recentCommands.size() > 100) recentCommands.remove(recentCommands.keySet().iterator().next());
             pending = entry.deepCopy();
         } else if (token != null && data.path("code").isIntegralNumber()
                 && data.path("code").canConvertToInt() && data.path("code").asInt(-1) >= 0 && data.path("code").asInt(-1) <= 2) {
             entry.put("tokenId", token);
+            ObjectNode command = recentCommands.get(token);
+            if (command != null) {
+                entry.put("commandPayload", command.path("payload").asText());
+                entry.put("commandSequence", command.path("sequence").asLong());
+            }
             if (pending != null && token.equals(pending.path("tokenId").asText())) pending = null;
         }
     }

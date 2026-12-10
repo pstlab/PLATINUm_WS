@@ -45,8 +45,8 @@ const {agentStateDescription, observedFeedback} = require('../../main/resources/
 test('agent state and observed feedback do not infer plan completion', () => {
     assert.match(agentStateDescription('EXECUTING'), /Executing/);
     const goal = {executionStartedAt:'2026-12-09T10:00:00Z'};
-    const dispatches = [{tokenId:'1', receivedAt:'2026-12-09T10:00:01Z'}, {tokenId:'2', receivedAt:'2026-12-09T09:00:00Z'}];
-    const feedbacks = [{tokenId:'1', payload:'{"code":0}'}];
+    const dispatches = [{sequence:10, tokenId:'1', receivedAt:'2026-12-09T10:00:01Z'}, {sequence:9, tokenId:'2', receivedAt:'2026-12-09T09:00:00Z'}];
+    const feedbacks = [{commandSequence:10, tokenId:'1', payload:'{"code":0}'}];
     assert.match(observedFeedback(goal,dispatches,feedbacks), /1 dispatched · 1 with feedback · 0 awaiting/);
     assert.doesNotMatch(observedFeedback(goal,dispatches,feedbacks), /completed/i);
 });

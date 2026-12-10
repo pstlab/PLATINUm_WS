@@ -71,6 +71,8 @@ public abstract class MqttMessageHandler<T extends Object> implements Runnable {
      * @return
      */
     public boolean enqueue(MqttMessage msg) {
+        if (proxy != null && this instanceof it.cnr.istc.platinum.ws.app.service.middleware.mqtt.platform.MqttFeedbackListener)
+            proxy.receivedFeedback(topic, msg);
         return this.queue.offer(msg);
     }
 

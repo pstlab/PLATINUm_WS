@@ -16,6 +16,7 @@
 </header>
     <div th:replace="~{notifications :: messages}"></div>
 
+    <p id="history-result" class="small text-secondary mb-2" role="status"></p>
     <div class="row g-4 align-items-start">
         <section class="col-12 col-xl-5" aria-label="Acting agent controls">
 <div id="agent-state-card" class="card shadow-sm agent-state-card mb-3">
@@ -104,13 +105,13 @@
 </div>
 <div class="message-columns">
             <section class="card shadow-sm feed-panel dispatch-feed" aria-labelledby="dispatch-heading">
-                <header class="feed-heading"><h2 id="dispatch-heading" class="h5 mb-0">Dispatched commands</h2><span id="dispatch-count" class="badge text-bg-light">0</span></header>
+                <header class="feed-heading"><h2 id="dispatch-heading" class="h5 mb-0">Dispatched commands</h2><div class="d-flex align-items-center gap-2"><span id="dispatch-count" class="badge text-bg-light">0</span><button type="button" class="btn btn-sm btn-outline-secondary" data-clear-feed="dispatches" aria-label="Clear dispatch history">Clear</button></div></header>
                 <p class="feed-caption">Newest command first</p>
                 <div id="dispatch-messages" class="message-stack" tabindex="0" aria-label="Dispatch history">Waiting for messages…</div>
             </section>
             <div class="feedback-column">
                 <section class="card shadow-sm feed-panel feedback-feed" aria-labelledby="feedback-heading">
-                    <header class="feed-heading"><h2 id="feedback-heading" class="h5 mb-0">Execution feedback</h2><span id="feedback-count" class="badge text-bg-light">0</span></header>
+                    <header class="feed-heading"><h2 id="feedback-heading" class="h5 mb-0">Execution feedback</h2><div class="d-flex align-items-center gap-2"><span id="feedback-count" class="badge text-bg-light">0</span><button type="button" class="btn btn-sm btn-outline-secondary" data-clear-feed="feedbacks" aria-label="Clear feedback history">Clear</button></div></header>
                     <p class="feed-caption">Newest feedback first</p>
                     <div id="feedback-messages" class="message-stack" tabindex="0" aria-label="Feedback history">Waiting for messages…</div>
                 </section>
