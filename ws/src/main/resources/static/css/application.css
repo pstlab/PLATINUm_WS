@@ -77,3 +77,6 @@ main.container,div.container[layout\:fragment] { padding-bottom:32px; }
 .analytics-bar span { display: block; height: .45rem; margin-top: .25rem; border-radius: .2rem; background: var(--app-blue); }
 .analytics-event { border-top: 1px solid var(--app-line); padding: .65rem 0; }
 .analytics-event pre { margin-top: .5rem; max-height: 20rem; }
+.analytics-storage-light { display: inline-block; width: .75rem; height: .75rem; margin-right: .4rem; border-radius: 50%; background: #64748b; }
+.analytics-storage-light[data-state="connected"] { background: #198754; }
+.analytics-storage-light[data-state="disconnected"] { background: #dc3545; }

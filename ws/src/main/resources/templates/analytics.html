@@ -8,7 +8,11 @@
         <h1>Analytics</h1>
         <p class="lead">Compare planning runs and trace acting goals from buffering through execution and repair.</p>
     </header>
-    <p id="storage" class="alert alert-info" role="status">Checking analytics storage…</p>
+    <div class="mb-3" role="status">
+        <p class="mb-1"><span id="storage-light" class="analytics-storage-light" aria-hidden="true"></span>
+            <strong id="storage">Checking MongoDB…</strong></p>
+        <p id="storage-detail" class="small text-secondary mb-0" hidden></p>
+    </div>
     <p id="analytics-error" class="alert alert-danger" role="alert" hidden></p>
     <section class="card app-panel mb-3">
         <h2 class="h5">Report filters</h2>

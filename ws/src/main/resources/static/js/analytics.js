@@ -31,13 +31,28 @@
     }
 
     async function storage() {
-        const health = await read('/health');
-        const banner = byId('storage');
-        const failed = health.storageError || health.journalError;
-        banner.className = failed ? 'alert alert-warning' : 'alert alert-info';
-        banner.textContent = `Database ${health.database} · ${health.pending} pending events`
-            + (health.journalError ? ' · Local journal write failed' : '')
-            + (health.storageError ? ' · MongoDB writes will retry' : '');
+        const label = byId('storage');
+        const light = byId('storage-light');
+        const detail = byId('storage-detail');
+        try {
+            const health = await read('/health');
+            const state = health.connectionStatus;
+            light.dataset.state = state;
+            const status = state === 'connected' ? 'Connected'
+                : state === 'disconnected' ? 'Connection failed' : 'Checking connection';
+            label.textContent = `MongoDB · ${status}${health.database ? ' · ' + health.database : ''}`;
+
+            const messages = [];
+            if (health.pending > 0) messages.push(`${health.pending} pending events`);
+            if (health.journalError) messages.push('Local journal write failed');
+            if (health.storageError && state === 'connected') messages.push('Analytics writes are failing and will retry');
+            detail.textContent = messages.join(' · ');
+            detail.hidden = !messages.length;
+        } catch {
+            light.dataset.state = 'disconnected';
+            label.textContent = 'MongoDB · Status unavailable';
+            detail.hidden = true;
+        }
     }
 
     function chart() {
@@ -156,7 +171,7 @@
         chart();
         byId('details').hidden = true;
         byId('selection').textContent = 'Select a report to inspect its inputs, measurements and events.';
-        Promise.all([loadReports(), storage()]).catch(showError);
+        loadReports().catch(showError);
     }
 
     byId('filters').onsubmit = event => { event.preventDefault(); refresh(); };
@@ -166,4 +181,9 @@
     byId('next').onclick = () => { reportOffset += pageSize; loadReports().catch(showError); };
     byId('more').onclick = () => loadEvents().catch(showError);
     refresh();
+    async function pollStorage() {
+        await storage();
+        setTimeout(pollStorage, 5000);
+    }
+    pollStorage();
 })();

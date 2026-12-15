@@ -28,6 +28,7 @@ public class Analytics {
     private volatile String journalError;
     public static final ThreadLocal<String> REQUEST = new ThreadLocal<>();
     private boolean indexed;
+    private volatile String connectionStatus = "checking";
 
     public Analytics(MongoClient client,
             @Value("${service.analytics.database:platinum}") String database,
@@ -82,6 +83,15 @@ public class Analytics {
 
     void flush() {
         try {
+            database.runCommand(new Document("ping", 1));
+            connectionStatus = "connected";
+        } catch (com.mongodb.MongoException e) {
+            connectionStatus = "disconnected";
+            recordStorageError(e);
+            return;
+        }
+
+        try {
             if (!indexed) {
                 database.getCollection(events).createIndex(Indexes.ascending("sessionId", "timestamp", "sequence", "_id"));
                 for (String name : collections.values()) database.getCollection(name).createIndex(Indexes.descending("startedAt", "_id"));
@@ -101,9 +111,13 @@ public class Analytics {
             }
             storageError = null;
         } catch (Exception e) {
-            if (!Objects.equals(storageError, e.toString())) LOG.warn("Analytics writes pending: {}", e.toString());
-            storageError = e.toString();
+            recordStorageError(e);
         }
+    }
+
+    private void recordStorageError(Exception error) {
+        if (!Objects.equals(storageError, error.toString())) LOG.warn("Analytics writes pending: {}", error.toString());
+        storageError = error.toString();
     }
 
     private com.mongodb.client.gridfs.GridFSBucket bucket() {
@@ -127,6 +141,7 @@ public class Analytics {
         int pending = -1;
         try { pending = pending().size(); } catch (java.io.IOException ignored) { }
         return new Document("database", database.getName()).append("runId", run).append("pending", pending)
+            .append("connectionStatus", connectionStatus)
             .append("collections", new Document(collections).append("events", events))
             .append("storageError", storageError).append("journalError", journalError);
     }
