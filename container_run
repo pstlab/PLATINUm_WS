@@ -11,7 +11,7 @@ test -r "$core_dir/etc/deliberative.properties"
 test -r "$core_dir/etc/executive.properties"
 mkdir -p "$app_dir/analytics-spool"
 
-docker run -d --network host --name platinum-ws --restart unless-stopped \
+docker run -d --name platinum-ws --restart unless-stopped \
   -p 8181:8181 \
   -e APPLICATION_HOME=/opt/platinum-ws/ \
   -e PLATINUM_HOME=/opt/platinum-core \
