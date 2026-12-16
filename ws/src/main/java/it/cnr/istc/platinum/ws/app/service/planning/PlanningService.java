@@ -46,8 +46,8 @@ public class PlanningService {
         try {
             if (domain == null || problem == null) throw new PlannerConfigurationException("Select a domain and problem first");
             snapshot = Files.createTempDirectory("platinum-inputs-");
-            Path domainCopy = Files.copy(Path.of(domain), snapshot.resolve("domain.ddl"));
-            Path problemCopy = Files.copy(Path.of(problem), snapshot.resolve("problem.pdl"));
+            Path domainCopy = Files.copy(readableInput(domain, "DDL"), snapshot.resolve("domain.ddl"));
+            Path problemCopy = Files.copy(readableInput(problem, "PDL"), snapshot.resolve("problem.pdl"));
             var inputs = new Document("domain", ReportData.file(domainCopy.toString()).append("path", domain))
                 .append("problem", ReportData.file(problemCopy.toString()).append("path", problem));
             analytics.record("planning", id, "PLANNING_STARTED", inputs, new Document("status", "PLANNING"));
@@ -123,7 +123,20 @@ public class PlanningService {
      * @return
      */
     public String getPlannerWorkingFolder() {
-        return this.home + this.working;
+        return resolveInput(this.working).toString();
+    }
+
+    private Path resolveInput(String path) {
+        return Path.of(home).toAbsolutePath().resolve(path).normalize();
+    }
+
+    private Path readableInput(String path, String kind) throws IOException {
+        Path input = resolveInput(path);
+        if (!Files.isRegularFile(input) || !Files.isReadable(input)) {
+            throw new IOException(kind + " file is missing or unreadable: " + input
+                + ". Check application.home and the mounted resources directory.");
+        }
+        return input;
     }
 
     /**
@@ -131,7 +144,7 @@ public class PlanningService {
      * @param ddl
      */
     public void setDomainDescriptionFile(String ddl) {
-        this.ddl = ddl == null ? null : java.nio.file.Paths.get(this.home).resolve(ddl).normalize().toString();
+        this.ddl = ddl == null ? null : resolveInput(ddl).toString();
     }
 
     /**
@@ -147,7 +160,7 @@ public class PlanningService {
      * @return
      */
     public String getDomainFolder() {
-        return this.home + this.domainFolder;
+        return resolveInput(this.domainFolder).toString();
     }
 
     /**
@@ -155,7 +168,7 @@ public class PlanningService {
      * @return
      */
     public String getProblemFolder() {
-        return this.home + this.problemFolder;
+        return resolveInput(this.problemFolder).toString();
     }
 
     /**
@@ -163,7 +176,7 @@ public class PlanningService {
      * @param pdl
      */
     public void setProblemDescriptionFile(String pdl) {
-        this.pdl = pdl == null ? null : java.nio.file.Paths.get(this.home).resolve(pdl).normalize().toString();
+        this.pdl = pdl == null ? null : resolveInput(pdl).toString();
     }
 
     /**

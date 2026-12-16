@@ -91,20 +91,17 @@ public class PlatinumWsAppViewController implements ErrorController {
 		// check scenario
 		if (scenario != null) { 
 
-			// set domain description
-			Path domPath = Paths.get(this.planning.getDomainFolder());
-			Path ddlPath = domPath.resolve(scenario.getDdl());
-			// configure planning serice
-			this.planning.setDomainDescriptionFile(ddlPath.toString());
-			logger.info("Set DDL: " + this.planning.getDomainDescriptionFile());
-
-
-			// set problem description
-			Path proPath = Paths.get(this.planning.getProblemFolder());
-			Path pdlPath = proPath.resolve(scenario.getPdl());
-			// configure planning serice
-			this.planning.setProblemDescriptionFile(pdlPath.toString());
-			logger.info("Set PDL: " + this.planning.getProblemDescriptionFile());
+            Path ddlPath = Paths.get(this.planning.getDomainFolder()).resolve(scenario.getDdl());
+            Path pdlPath = Paths.get(this.planning.getProblemFolder()).resolve(scenario.getPdl());
+            for (Path input : List.of(ddlPath, pdlPath)) {
+                if (!java.nio.file.Files.isRegularFile(input) || !java.nio.file.Files.isReadable(input)) {
+                    redirectAttributes.addFlashAttribute("mError", "Scenario file is missing or unreadable: " + input
+                        + ". Check application.home and the mounted resources directory.");
+                    return "redirect:/configure";
+                }
+            }
+            this.planning.setDomainDescriptionFile(ddlPath.toString());
+            this.planning.setProblemDescriptionFile(pdlPath.toString());
 
 			redirectAttributes.addFlashAttribute("message", "Planning scenario \"" + scenario.getLabel() + "\" configured successfully.");
 			redirectAttributes.addFlashAttribute("mReady", "Model ready for planning! Go to the \"Planning\" tab");
