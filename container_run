@@ -1,0 +1,24 @@
+#!/bin/bash
+
+set -e
+app_dir="$(pwd)"
+core_dir="$(cd ../PLATINUm && pwd)"
+
+test -r "$app_dir/ws/target/ws-0.0.1-SNAPSHOT.jar"
+test -r "$app_dir/ws/src/main/resources/platinum/domains/hospital.ddl"
+test -r "$app_dir/ws/src/main/resources/platinum/problems/hospital.pdl"
+test -r "$core_dir/etc/deliberative.properties"
+test -r "$core_dir/etc/executive.properties"
+mkdir -p "$app_dir/analytics-spool"
+
+docker run -d --network host --name platinum-ws --restart unless-stopped \
+  -p 8181:8181 \
+  -e APPLICATION_HOME=/opt/platinum-ws/ \
+  -e PLATINUM_HOME=/opt/platinum-core \
+  -e MONGODB_USER -e MONGODB_PASSWORD \
+  --mount "type=bind,src=$app_dir/ws/target/ws-0.0.1-SNAPSHOT.jar,dst=/opt/platinum-ws/app.jar,readonly" \
+  --mount "type=bind,src=$app_dir/ws/src/main/resources,dst=/opt/platinum-ws/resources" \
+  --mount "type=bind,src=$core_dir/etc,dst=/opt/platinum-core/etc,readonly" \
+  --mount "type=bind,src=$app_dir/analytics-spool,dst=/opt/platinum-ws/analytics-spool" \
+  -w /opt/platinum-ws \
+  eclipse-temurin:17-jre-jammy java -jar app.jar
