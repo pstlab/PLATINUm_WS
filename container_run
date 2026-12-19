@@ -13,6 +13,7 @@ mkdir -p "$app_dir/analytics-spool"
 
 docker run -d --name platinum-ws --restart unless-stopped \
   -p 8181:8181 \
+  --network triffid_net \
   -e APPLICATION_HOME=/opt/platinum-ws/ \
   -e PLATINUM_HOME=/opt/platinum-core \
   -e MONGODB_USER -e MONGODB_PASSWORD \
