@@ -99,8 +99,14 @@ public class MqttBrokerService implements MqttCallbackExtended {
             // set client callbacks reference
             client.setCallback(this);
             // connect to the broker
-            client.connect(options);
-            logger.info("MQTT Broker connected and subscribed with authentication.");
+            try {
+                client.connect(options);
+            } catch (MqttException failure) {
+                // Release the failed client so a later attempt can use the configured broker.
+                disconnect();
+                throw failure;
+            }
+            logger.info("MQTT broker connected at {}", client.getServerURI());
             // connection established
             connected = true;
 
