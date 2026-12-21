@@ -124,7 +124,7 @@ Configure `ws/src/main/resources/application.properties` or Spring Boot external
 - `application.home`: absolute runtime data directory, ending in `/` for the existing path configuration.
 - `service.planner.working`, `.config.domains`, `.config.problems`: planning inputs and scenario libraries under application home.
 - `service.acting.working`, `.config.agent`: acting working folder and agent properties under application home.
-- Agent properties: planner/executive classes, platform class, and `platform_config_file`. Ensure the mapping path points to the file your deployment upload updates. Setup overrides the `model` entry with its selected-domain snapshot.
+- Agent properties: planner/executive classes, platform class, and `platform_config_file`. Leave `platform_config_file` blank to use `mqtt_middleware.xml` in the acting working directory, where deployment uploads are saved. Explicit relative paths resolve against `application.home`. Setup writes absolute deployment paths into `active-agent.properties` and points `model` to the selected-domain snapshot.
 - `service.mqtt.broker.uri`, `.user`, `.passwd`, `.publish`: executive/planner broker configuration. Acting requires the broker; the existing broker service expects `.publish=yes` to connect. The dedicated dashboard monitor connects independently while viewed.
 - `service.mqtt.topic.plan`: optional plan publication topic.
 - `service.acting.monitor.dispatch-topic` / `.feedback-topic`: monitored pair, matching the deployment mapping.

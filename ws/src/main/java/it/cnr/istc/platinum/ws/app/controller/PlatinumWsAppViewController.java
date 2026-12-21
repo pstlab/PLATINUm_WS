@@ -526,7 +526,7 @@ public class PlatinumWsAppViewController implements ErrorController {
             }
 
             // Save the domain file
-            Path filePath = uploadPath.resolve("mqtt_middleware.xml");
+            Path filePath = this.acting.getUploadedPlatformMappingPath();
 			// check file
 			if (filePath != null && filePath.toFile() != null) {
 

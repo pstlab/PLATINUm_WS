@@ -307,7 +307,7 @@ public class PlatinumWsAppRestController {
             }
 
             // Save the domain file
-            Path filePath = uploadPath.resolve("mqtt_middleware.xml");
+            Path filePath = this.acting.getUploadedPlatformMappingPath();
             file.transferTo(filePath.toFile());
             logger.info("Upload platform mapping model (XML) into acting home folder  [" + this.acting.getAgentWorkingFolder() + "]");
 
