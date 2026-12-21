@@ -1,6 +1,8 @@
 package it.cnr.istc.platinum.ws.app.service.planning;
 
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.eclipse.paho.client.mqttv3.MqttException;
@@ -77,7 +79,8 @@ String prepareSelectedModel(String configuration) throws PlannerConfigurationExc
         byte[] domain = java.nio.file.Files.readAllBytes(java.nio.file.Path.of(selected));
         var properties = new java.util.Properties();
         try (var input = java.nio.file.Files.newInputStream(java.nio.file.Path.of(configuration))) { properties.load(input); }
-        var folder = java.nio.file.Path.of(getAgentWorkingFolder()).toAbsolutePath();
+        resolvePlatformMapping(properties);
+        var folder = Path.of(getAgentWorkingFolder());
         java.nio.file.Files.createDirectories(folder);
         var snapshot = folder.resolve("active-model.ddl");
         java.nio.file.Files.write(snapshot, domain);
@@ -92,6 +95,32 @@ String prepareSelectedModel(String configuration) throws PlannerConfigurationExc
     }
 }
 
+
+    private Path resolveDeploymentPath(String path) {
+        return Path.of(home).toAbsolutePath().resolve(path).normalize();
+    }
+
+    public Path getUploadedPlatformMappingPath() {
+        return Path.of(getAgentWorkingFolder()).resolve("mqtt_middleware.xml");
+    }
+
+    private void resolvePlatformMapping(java.util.Properties properties) throws java.io.IOException {
+        if (properties.getProperty("platform", "").isBlank()) return;
+
+        String configured = properties.getProperty("platform_config_file", "").trim();
+        Path uploaded = getUploadedPlatformMappingPath();
+        Path mapping = configured.isEmpty() ? uploaded : resolveDeploymentPath(configured);
+        // The default mapping lives in the same deployment directory used by uploads.
+        if (mapping.getFileName() != null && mapping.getFileName().equals(uploaded.getFileName())
+                && !Files.exists(mapping)) {
+            mapping = uploaded;
+        }
+        if (!Files.isRegularFile(mapping) || !Files.isReadable(mapping)) {
+            throw new java.io.IOException("Platform mapping is missing or unreadable: " + mapping
+                + ". Upload the deployment mapping or set platform_config_file to a readable deployment path.");
+        }
+        properties.setProperty("platform_config_file", mapping.toString());
+    }
 
     @Autowired
     private JsonMappingService mapper;
@@ -114,7 +143,7 @@ String prepareSelectedModel(String configuration) throws PlannerConfigurationExc
      * @return
      */
     public String getAgentWorkingFolder() {
-        return this.home + this.working;
+        return resolveDeploymentPath(working).toString();
     }
 
     /**
@@ -122,7 +151,7 @@ String prepareSelectedModel(String configuration) throws PlannerConfigurationExc
      * @return
      */
     public String getAgentConfigFilePath() {
-        return this.home + this.cfgFilePath;
+        return resolveDeploymentPath(cfgFilePath).toString();
     }
 
     /**

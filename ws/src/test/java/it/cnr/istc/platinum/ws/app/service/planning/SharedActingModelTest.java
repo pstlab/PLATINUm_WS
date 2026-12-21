@@ -14,17 +14,19 @@ class SharedActingModelTest {
         var acting = new ActingService();
         var planning = mock(PlanningService.class);
         ReflectionTestUtils.setField(acting,"planning",planning);
-        ReflectionTestUtils.setField(acting,"home",temp.toString()+"/");
+        ReflectionTestUtils.setField(acting,"home",temp.toString());
         ReflectionTestUtils.setField(acting,"working","working");
         Path domain=temp.resolve("domain.ddl"), config=temp.resolve("agent.properties");
         Files.writeString(domain,"first model");
-        Files.writeString(config,"model=obsolete.ddl\nplatform_config_file=deployment.xml\n");
+        Files.createDirectories(temp.resolve("working"));
+        Path mapping = Files.writeString(temp.resolve("working/mqtt_middleware.xml"), "<mapping/>");
+        Files.writeString(config,"model=obsolete.ddl\nplatform=test.Platform\nplatform_config_file=/old-host/working/mqtt_middleware.xml\n");
         when(planning.getDomainDescriptionFile()).thenReturn(domain.toString());
         String generated=acting.prepareSelectedModel(config.toString());
         var properties=new Properties();
         try(var stream=Files.newInputStream(Path.of(generated))) { properties.load(stream); }
         assertEquals("first model",Files.readString(Path.of(properties.getProperty("model"))));
-        assertEquals("deployment.xml",properties.getProperty("platform_config_file"));
+        assertEquals(mapping.toString(),properties.getProperty("platform_config_file"));
         assertFalse(acting.getModelInfo().path("requiresSetup").asBoolean());
         Files.writeString(domain,"second model");
         assertTrue(acting.getModelInfo().path("requiresSetup").asBoolean());
