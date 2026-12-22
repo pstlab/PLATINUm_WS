@@ -8,6 +8,6 @@ PROBLEM TRIFFID_PROBLEM (DOMAIN TRIFFID_KNOWLEDGE) {
 
     g0 <goal> Mission.goal.Rescue(?g01) AT [0, +INF] [0, +INF] [1, +INF];
 
-    ?g01 = f53;
+    ?g01 = f2c44f5b87a16488aa7adc1611c5ac50b;
 
 }

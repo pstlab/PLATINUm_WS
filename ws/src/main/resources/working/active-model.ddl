@@ -5,7 +5,7 @@ DOMAIN TRIFFID_INTEGRATION {
     PAR_TYPE NumericParameterType radius = [1, 100];
 
     PAR_TYPE EnumerationParameterType activate = {
-        True, False
+        true, false
     };
 
     PAR_TYPE EnumerationParameterType object = {
@@ -300,9 +300,13 @@ DOMAIN TRIFFID_INTEGRATION {
         // navigate request assigned to UGV
         VALUE IntegrationTest1() {
 
-            d1 UGV.tasks._Explore(?p1);
+            d1 UGV.tasks._NavigateTo(?p1);
+            d2 UGV.tasks._ReturnToBase(?p2);
 
-            ?p1 = ta1;
+            d1 BEFORE [0, +INF] d2;
+
+            ?p1 = tg1;
+            ?p2 = true;
         }
 
         VALUE IntegrationTest2() {
