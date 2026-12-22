@@ -300,12 +300,13 @@ DOMAIN TRIFFID_INTEGRATION {
         // navigate request assigned to UGV
         VALUE IntegrationTest1() {
 
-            d1 UGV.tasks._NavigateTo(?p1);
+            d1 UGV.tasks._Explore(?area);
             d2 UGV.tasks._ReturnToBase(?p2);
 
+            CONTAINS [0, +INF] [0, +INF] d1;
             d1 BEFORE [0, +INF] d2;
 
-            ?p1 = tg1;
+            ?area = ta1;
             ?p2 = true;
         }
 
@@ -315,12 +316,16 @@ DOMAIN TRIFFID_INTEGRATION {
             d2 UGV.tasks._NavigateTo(?p2);
             d3 UGV.tasks._NavigateTo(?p3);
 
+            d4 UGV.tasks._ReturnToBase(?p4);
+
             d1 BEFORE [0,+INF] d2;
             d2 BEFORE [0,+INF] d3;
+            d3 BEFORE [0, +INF] d4;
 
             ?p1 = tg1;
             ?p2 = tg2;
             ?p3 = tg3;
+            ?p4 = true;
         }
 
         VALUE NavigateTest(?g) {
@@ -338,13 +343,14 @@ DOMAIN TRIFFID_INTEGRATION {
         // navigate request assigned to UGV
         VALUE ExploreTest(?e) {
 
-            d0 <?> UGV.tasks.Idle();                // precondition
-            d1 UGV.tasks._Explore(?area);           // effect
+            d1 UGV.tasks._Explore(?area);
+            d2 UGV.tasks._ReturnToBase(?p2);
 
-            MET-BY d0;
-            EQUALS d1;
+            CONTAINS [0, +INF] [0, +INF] d1;
+            d1 BEFORE [0, +INF] d2;
 
             ?area = ?e;
+            ?p2 = true;
         }
 
         VALUE FreezeActivateTest() {
