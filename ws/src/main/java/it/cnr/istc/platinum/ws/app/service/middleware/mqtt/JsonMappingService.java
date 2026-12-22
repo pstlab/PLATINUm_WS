@@ -227,7 +227,19 @@ public class JsonMappingService {
         for (int i = 1; i < splits.length; i++) {
             // get parameter
             String symbol = splits[1];
-            params.add(symbol);
+            // check if the symbol is a boolean 
+            if (symbol.equalsIgnoreCase("true")) {
+                // add boolean
+                params.add(true);
+
+            } else if (symbol.equalsIgnoreCase("false")) {
+                // add boolean
+                params.add(false);
+
+            } else {
+                // just add the symbol
+                params.add(symbol);
+            }
 
             // process the parameter to check if a symbol grounding can be extracted from the repository
             Optional<SymbolGrounding> grounding = this.repository.findBySymbol(symbol);
