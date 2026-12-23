@@ -79,4 +79,22 @@ class ModelSetupTemplateTest {
         assertTrue(html.contains("data-api=\"/test/api/analytics\""));
         assertTrue(html.contains("src=\"/test/js/analytics.js\""));
     }
+    @Test void planningEditorSubmitsEditedProblemAndKeepsSourceVisible() throws Exception {
+        var controller = new PlatinumWsAppViewController();
+        var planning = org.mockito.Mockito.mock(it.cnr.istc.platinum.ws.app.service.planning.PlanningService.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(controller, "planning", planning);
+        var redirects = new org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap();
+        assertEquals("redirect:/plan", controller.synthesis("edited problem", redirects));
+        org.mockito.Mockito.verify(planning).synthesis("edited problem");
+        assertEquals("edited problem", redirects.getFlashAttributes().get("editedPdl"));
+
+        var context = new Context();
+        context.setVariable("plannerReady", true);
+        context.setVariable("selectedDdl", "<domain>");
+        context.setVariable("editedPdl", "edited problem");
+        String html = engine().process("plan", context);
+        assertTrue(html.contains("name=\"editedPdl\""));
+        assertTrue(html.contains("&lt;domain&gt;"));
+        assertTrue(html.indexOf("id=\"planned-timelines-heading\"") < html.indexOf("id=\"plan-json-heading\""));
+    }
 }

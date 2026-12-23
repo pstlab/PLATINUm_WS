@@ -50,7 +50,7 @@ public class MqttBrokerService implements MqttCallbackExtended {
     @Autowired
 	private JsonMappingService mapper;                                                              // service dealing with object mapping
 
-    private static MqttClient client;                                                               // static reference to client
+    private static volatile MqttClient client;                                                               // static reference to client
     private ConcurrentHashMap<String, LinkedBlockingQueue<MqttMessageHandler<?>>> topic2handlers;   // map between topics and subscribers 
 
     /**
@@ -67,6 +67,16 @@ public class MqttBrokerService implements MqttCallbackExtended {
      * 
      * @return
      */
+    public org.bson.Document diagnostics() {
+        var address = java.net.URI.create(uri);
+        MqttClient current = client;
+        boolean enabled = "yes".equalsIgnoreCase(pFlag.trim());
+        return new org.bson.Document("brokerHost", address.getHost())
+            .append("brokerPort", address.getPort())
+            .append("brokerConnected", current != null && current.isConnected())
+            .append("brokerEnabled", enabled);
+    }
+
     public String getTopicSynthesis() {
         return topicSynthesis;
     }

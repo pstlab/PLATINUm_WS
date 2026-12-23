@@ -35,21 +35,38 @@ public class PlanningService {
     @Autowired private Analytics analytics;
     @Autowired private JsonMappingService reportMapper;
 
+    private volatile boolean planning;
+
+    public boolean isPlanning() { return planning; }
+
     public synchronized SolutionPlan synthesis() throws NoSolutionFoundException, PlannerConfigurationException, PlanMarchalingException {
+        return synthesis(null);
+    }
+
+    public synchronized SolutionPlan synthesis(String editedProblem)
+            throws NoSolutionFoundException, PlannerConfigurationException, PlanMarchalingException {
         String domain = ddl;
         String problem = pdl;
-        if (analytics == null) return synthesize(domain, problem);
         long start = System.nanoTime();
-        String id = analytics.begin("planning", new Document("planner", ApplicationPlanner.class.getName()));
+        String id = analytics == null ? null : analytics.begin("planning", new Document("planner", ApplicationPlanner.class.getName()));
         MeasuredSolver.reset();
         Path snapshot = null;
+        planning = true;
         try {
-            if (domain == null || problem == null) throw new PlannerConfigurationException("Select a domain and problem first");
-            snapshot = Files.createTempDirectory("platinum-inputs-");
+            if (domain == null || (editedProblem == null && problem == null))
+                throw new PlannerConfigurationException("Select a domain and provide a problem first");
+            if (editedProblem != null && editedProblem.isBlank())
+                throw new PlannerConfigurationException("Enter a PDL problem before generating a plan");
+            Path workingDirectory = Files.createDirectories(Path.of(getPlannerWorkingFolder()));
+            snapshot = Files.createTempDirectory(workingDirectory, "planning-inputs-");
             Path domainCopy = Files.copy(readableInput(domain, "DDL"), snapshot.resolve("domain.ddl"));
-            Path problemCopy = Files.copy(readableInput(problem, "PDL"), snapshot.resolve("problem.pdl"));
+            Path problemCopy = snapshot.resolve("problem.pdl");
+            if (editedProblem == null) Files.copy(readableInput(problem, "PDL"), problemCopy);
+            else Files.writeString(problemCopy, editedProblem);
+            if (analytics == null) return synthesize(domainCopy.toString(), problemCopy.toString());
             var inputs = new Document("domain", ReportData.file(domainCopy.toString()).append("path", domain))
-                .append("problem", ReportData.file(problemCopy.toString()).append("path", problem));
+                .append("problem", ReportData.file(problemCopy.toString()).append("path", problem)
+                    .append("editedInPlanning", editedProblem != null));
             analytics.record("planning", id, "PLANNING_STARTED", inputs, new Document("status", "PLANNING"));
             SolutionPlan result = synthesize(domainCopy.toString(), problemCopy.toString());
             var payload = ReportData.plan(result, reportMapper);
@@ -66,6 +83,8 @@ public class PlanningService {
             failed(id, start, e);
             throw e;
         } finally {
+            planning = false;
+            MeasuredSolver.reset();
             if (snapshot != null) {
                 try {
                     Files.deleteIfExists(snapshot.resolve("domain.ddl"));
@@ -78,7 +97,7 @@ public class PlanningService {
 
     private void failed(String id, long start, Exception failure) {
         var metrics = MeasuredSolver.take().append("durationMs", ReportData.elapsed(start));
-        analytics.record("planning", id, "PLANNING_FAILED",
+        if (analytics != null) analytics.record("planning", id, "PLANNING_FAILED",
             new Document(metrics).append("error", failure.toString()),
             new Document(metrics).append("status", "FAILED").append("endedAt", new Date()));
     }

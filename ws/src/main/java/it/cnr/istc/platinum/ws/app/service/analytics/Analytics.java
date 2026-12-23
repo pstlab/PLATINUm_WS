@@ -36,7 +36,7 @@ public class Analytics {
             @Value("${service.analytics.acting-collection:analytics_acting}") String acting,
             @Value("${service.analytics.request-collection:analytics_requests}") String requests,
             @Value("${service.analytics.event-collection:analytics_session_events}") String events,
-            @Value("${service.analytics.journal:${application.home}/analytics-spool}") String journal) {
+            @Value("${service.analytics.journal:analytics-spool}") String journal) {
         this.database = client.getDatabase(database).withWriteConcern(com.mongodb.WriteConcern.JOURNALED);
         this.collections = Map.of("planning", planning, "acting", acting, "requests", requests);
         if (new HashSet<>(List.of(planning, acting, requests, events)).size() != 4)

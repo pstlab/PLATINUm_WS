@@ -42,7 +42,7 @@ main.container,div.container[layout\:fragment] { padding-bottom:32px; }
 /* Desktop workspaces retain a single-column reading order on small screens. */
 .workspace-page { max-width:1920px; padding-left:24px; padding-right:24px; margin:auto; }
 .model-setup-columns { display:grid; grid-template-columns:minmax(300px,1fr) minmax(0,2fr); gap:24px; align-items:start; }
-.planning-columns { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:24px; align-items:start; }
+.planning-columns { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:24px; align-items:start; }
 .model-setup-columns > *, .planning-columns > * { min-width:0; }
 .model-setup-forms .row.container { padding:0; }
 .model-setup-editors #model-editor > .container { max-width:none; }

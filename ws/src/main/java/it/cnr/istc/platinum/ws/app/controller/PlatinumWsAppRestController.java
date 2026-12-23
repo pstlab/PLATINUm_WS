@@ -62,6 +62,14 @@ public class PlatinumWsAppRestController {
 
 
 
+    @Autowired
+    private it.cnr.istc.platinum.ws.app.service.middleware.mqtt.MqttBrokerService mqttBroker;
+
+    @GetMapping("/plan/status")
+    public org.bson.Document plannerStatus() {
+        return mqttBroker.diagnostics().append("planning", planning.isPlanning());
+    }
+
     /**
      * This method is used to retrieve the last planned plan from the planning service.
      *

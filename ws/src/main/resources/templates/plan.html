@@ -13,46 +13,123 @@
 <body>
 <main class="container-fluid workspace-page pb-4" layout:fragment="content">
 
-    <header class="page-heading"><p class="eyebrow">Generate a solution</p><h1>Planning</h1><p class="lead">Synthesize a timeline-based plan from the domain and problem selected in Model setup.</p></header>
+    <header class="page-heading"><p class="eyebrow">Generate a solution</p><div class="d-flex flex-wrap align-items-center gap-3">
+        <h1 class="mb-0">Planning</h1>
+        <span id="planning-broker" class="badge text-bg-secondary" role="status">MQTT · Checking status</span>
+    </div><p class="lead">Generate a timeline-based plan from the selected domain and the problem you edit here.</p></header>
 
 <div th:replace="~{notifications :: messages}"></div>
 <div class="planning-columns">
-    <section class="planning-chart-column" aria-label="Planning controls and timeline">
-            <div class="card shadow-sm app-panel mb-3">
+    <div>
+        <section class="card shadow-sm app-panel mb-3" aria-labelledby="generate-plan-heading">
+            <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
+                <h2 id="generate-plan-heading" class="h5 panel-title">Generate a plan</h2>
+                <span id="planner-state" class="badge text-bg-secondary" role="status">Checking planner</span>
+            </div>
+            <p class="section-description">Edit the planning problem below. Each run uses a working copy and keeps the selected source files intact.</p>
+            <p th:if="${planningInputError}" class="text-danger" th:text="${planningInputError}"></p>
+            <p th:unless="${plannerReady}" class="text-warning">Select a readable domain in Model setup before generating a plan.</p>
+            <form id="planning-form" th:action="@{/plan/synthesis}" method="post">
+                <label for="edited-pdl" class="form-label">Planning problem (PDL)</label>
+                <p th:if="${selectedPdlName}" class="field-help">Source file: <span th:text="${selectedPdlName}"></span></p>
+                <textarea id="edited-pdl" name="editedPdl" class="form-control font-monospace mb-3"
+                          rows="18" spellcheck="false" required th:text="${editedPdl}"></textarea>
+                <div id="planning-pdl-editor" class="mb-3" style="height: 500px" hidden></div>
+                <button id="generate-plan" type="submit" class="btn btn-primary" th:disabled="${!plannerReady}">Generate plan</button>
+            </form>
+        </section>
 
-      <div><h2 class="h5 panel-title">Generate a plan</h2><p class="section-description">Find a schedule that satisfies the selected domain and problem. This does not start execution.</p>
-
-        <p th:if="${plannerReady}" class="text-success">Domain and problem selected. Ready to generate a plan.</p>
-        <p th:unless="${plannerReady}" class="text-warning">Select a domain and problem in Model setup before generating a plan.</p>
-
-        <form th:action="@{/plan/synthesis}" method="post">
-            <button type="submit" class="btn btn-primary" title="Run plan synthesis using the currently selected domain and problem"
-                    th:if="${plannerReady}">
-                Generate plan
-            </button>
-        </form>
-      </div>
-
-
+        <details class="card shadow-sm app-panel">
+            <summary class="h5 mb-0">Selected domain (DDL)
+            <span th:if="${selectedDdlName}" class="small text-secondary ms-2" th:text="${selectedDdlName}"></span></summary>
+            <pre th:if="${selectedDdl != null}" class="plan-json-output mt-3" tabindex="0"
+                 aria-label="Read-only domain source" th:text="${selectedDdl}"></pre>
+            <p th:unless="${selectedDdl != null}" class="text-secondary mb-0">No readable domain selected.</p>
+        </details>
     </div>
 
-
+    <div class="planning-chart-column">
         <section class="card shadow-sm app-panel" aria-labelledby="planned-timelines-heading">
             <h2 id="planned-timelines-heading" class="h5">Plan timeline</h2>
             <p class="small text-secondary">Scheduled activities projected from their earliest start and minimum duration. Scroll to zoom; drag to explore. This chart does not show execution progress.</p>
             <p id="planning-status" role="status">Loading the latest plan…</p>
             <div id="gantt-container" hidden></div>
         </section>
-    </section>
-    <aside class="card shadow-sm app-panel planning-json-column" aria-labelledby="plan-json-heading">
+    <aside class="card shadow-sm app-panel planning-json-column mt-3" aria-labelledby="plan-json-heading">
         <h2 id="plan-json-heading" class="h5">Plan details (JSON)</h2>
-        <p th:if="${plannerOutput}" class="small text-secondary">Generated <span th:text="${updateTime}"></span></p>
-        <p id="plan-json-empty" th:hidden="${plannerOutput != null}" class="text-secondary">The plan JSON will appear here once a solution is available.</p>
-        <pre id="jsonOutput" th:text="${plannerOutput}" th:hidden="${plannerOutput == null}" class="plan-json-output" tabindex="0" aria-label="Plan JSON"></pre>
+        <p id="plan-json-empty" class="text-secondary">The plan JSON will appear here once a solution is available.</p>
+        <pre id="jsonOutput" hidden class="plan-json-output" tabindex="0" aria-label="Plan JSON"></pre>
     </aside>
+    </div>
 </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js"></script>
+    <script th:src="@{/js/platinum-editor.js}"></script>
     <script th:inline="javascript">
+      const form = document.getElementById('planning-form');
+      const pdl = document.getElementById('edited-pdl');
+      const state = document.getElementById('planner-state');
+      const broker = document.getElementById('planning-broker');
+      const generate = document.getElementById('generate-plan');
+      const ready = !generate.disabled;
+      let submitting = false;
+      function plannerLabel(label, color) {
+        state.textContent = label;
+        state.className = 'badge text-bg-' + color;
+      }
+      if (typeof require === 'function') {
+        withPlatinumEditor(createEditor => {
+          const host = document.getElementById('planning-pdl-editor');
+          host.hidden = false;
+          const editor = createEditor(host, pdl.value, {ariaLabel: 'Planning problem (PDL)'});
+          pdl.required = false;
+          pdl.hidden = true;
+          pdl.labels[0].addEventListener('click', () => editor.focus());
+          editor.onDidChangeModelContent(() => { pdl.value = editor.getValue(); });
+        });
+      }
+      form.addEventListener('submit', event => {
+        if (submitting) { event.preventDefault(); return; }
+        if (!pdl.value.trim()) {
+          event.preventDefault();
+          plannerLabel('Enter a PDL problem', 'warning');
+          return;
+        }
+        submitting = true;
+        generate.disabled = true;
+        plannerLabel('Planning…', 'primary');
+      });
+      async function pollPlanningStatus() {
+        try {
+          const response = await fetch(/*[[@{/api/plan/status}]]*/ '/api/plan/status', {
+            cache: 'no-store', signal: AbortSignal.timeout(5000)
+          });
+          if (!response.ok) throw new Error('Status unavailable');
+          const status = await response.json();
+          if (!submitting) plannerLabel(status.planning ? 'Planning…' : ready ? 'Idle' : 'Domain required',
+            status.planning ? 'primary' : 'secondary');
+          const address = status.brokerHost
+            ? status.brokerHost + (status.brokerPort > 0 ? ':' + status.brokerPort : '') : 'Unknown address';
+          const connection = !status.brokerEnabled ? 'Publishing disabled' : status.brokerConnected ? 'Connected' : 'Disconnected';
+          broker.textContent = 'MQTT · ' + address + ' · ' + connection;
+          broker.className = 'badge text-bg-' + (status.brokerConnected ? 'success' : 'secondary');
+          broker.title = 'The planner opens its MQTT connection when publishing a plan.';
+        } catch {
+          if (!submitting) plannerLabel('Status unavailable', 'secondary');
+          broker.textContent = 'MQTT · Status unavailable';
+          broker.className = 'badge text-bg-secondary';
+        } finally {
+          setTimeout(pollPlanningStatus, 1500);
+        }
+      }
+      pollPlanningStatus();
+
+      function timelineText(value) {
+        const label = document.createElement('span');
+        label.textContent = value;
+        return label;
+      }
+
       fetch(/*[[@{/api/plan/last}]]*/ "/api/plan/last")
         .then(res => {
 
@@ -90,7 +167,7 @@
           // Traverse timelines to find the earliest start time
           data.timelines?.forEach((timeline, index) => {
             const groupId = `group_${index}`;
-            groups.push({ id: groupId, content: timeline.name });
+            groups.push({ id: groupId, content: timelineText(timeline.name) });
 
             timeline.tokens.forEach(token => {
               const start = toMillis(token.start);
@@ -100,14 +177,19 @@
               const tokenStart = start - duration * 1000;  // Subtract the duration from the start time
               earliestStart = Math.min(earliestStart, tokenStart);
 
+              const [legacyName, ...legacyParameters] = (token.signature || '').split('-');
+              const predicate = token.predicate ?? legacyName;
+              const parameters = token.parameters ?? legacyParameters;
+              const label = predicate + '(' + parameters.join(', ') + ')';
+
               // Add token to items array
               items.push({
                 id: `token_${token.id}`,
                 group: groupId,
-                content: token.signature,
+                content: timelineText(label),
                 start: new Date(start),
                 end: new Date(start + duration * 1000), // Adjust token end based on the duration
-                title: `Token: ${token.signature}, Duration: ${token.duration[0]}s`
+                title: timelineText(`Token: ${label}, Duration: ${duration}s`)
               });
             });
           });

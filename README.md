@@ -8,7 +8,7 @@ PLATINUm-WS exposes timeline-based planning and acting through a Spring Boot web
 | --- | --- |
 | **Home** (`/`) | Application guide, REST reference, request examples, and execution semantics. |
 | **Model setup** (`/configure`) | Select a predefined scenario, upload DDL/PDL files, or edit and submit each input. On desktop, scenario selection and uploads are on the left and the editors are on the right; these stack vertically on smaller screens. |
-| **Planning** (`/plan`) | Synthesize a plan from the selected domain and problem. Controls and timelines appear on the left, with scrollable plan JSON on the right when available. |
+| **Planning** (`/plan`) | Edit a working copy of the selected PDL and generate a plan with the selected domain. The read-only DDL appears below the editor, and the timeline appears above the plan JSON on the right. |
 | **Acting** (`/acting`) | Set up/start/stop the agent, submit goals, inspect current/last execution and its plan, monitor MQTT dispatch and feedback, and publish manual test feedback. |
 | **Analytics** (`/analytics`) | Browse persistent reports, compare measurements, inspect session events, and export CSV or JSON. |
 

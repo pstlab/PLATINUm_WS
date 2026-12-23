@@ -147,17 +147,24 @@ DOMAIN NAO_CAMPUS {
 	
 	COMP_TYPE SingletonStateVariable RehabilitationProcessType(
 		Idle(), 
-		Profile(user), 
+		SPADI(user),
+		CMS(user),
 		Rehab(user)
 	) {
 	
 		VALUE Idle() [1, +INF]
 		MEETS {
-			Profile(?u);
+			SPADI(?u);
+			CMS(?u);
 			Rehab(?u);
 		}
 		
-		VALUE Profile(?u) [1, +INF]
+		VALUE SPADI(?u) [1, +INF]
+		MEETS {
+			Idle();
+		}
+
+		VALUE CMS(?u) [1, +INF]
 		MEETS {
 			Idle();
 		}
@@ -168,7 +175,6 @@ DOMAIN NAO_CAMPUS {
 		}
 	}
 	
-	
 	COMPONENT RehabilitationProcess {FLEXIBLE session(functional)} : RehabilitationProcessType;
  	COMPONENT InteractionFlow {FLEXIBLE items(primitive)} : InteractionFlowType;
  	COMPONENT KinematicMonitoring {FLEXIBLE commands(primitive)} : KinematicMonitoringType;
@@ -176,7 +182,7 @@ DOMAIN NAO_CAMPUS {
 
 	SYNCHRONIZE RehabilitationProcess.session {
 
-		VALUE Profile(?user) {
+		VALUE SPADI(?user) {
 		
 			// OPTIONAL - opening message 
 			s0 <!> InteractionFlow.items.OpenProfile(?u00);
@@ -195,16 +201,6 @@ DOMAIN NAO_CAMPUS {
 			d10 <!> InteractionFlow.items.Assess(?q11, ?u10);
 			d11 <!> InteractionFlow.items.Assess(?q12, ?u11);
 			d12 <!> InteractionFlow.items.Assess(?q13, ?u12);
-
-			// explain physical exercises
-			d13 <!> InteractionFlow.items.Introduce(?e1, ?u13);
-			d14 <!> InteractionFlow.items.Introduce(?e2, ?u14);
-			d15 <!> InteractionFlow.items.Introduce(?e3, ?u15);
-			d16 <!> InteractionFlow.items.Introduce(?e4, ?u16);
-			d17 <!> InteractionFlow.items.Introduce(?e5, ?u17);
-			d18 <!> InteractionFlow.items.Introduce(?e6, ?u18);
-			d19 <!> InteractionFlow.items.Introduce(?e7, ?u19);
-			d20 <!> InteractionFlow.items.Introduce(?e8, ?u20);
 			
 			// OPTIONAL - closing message 
 			s1 <!> InteractionFlow.items.CloseProfile(?u01);
@@ -226,16 +222,7 @@ DOMAIN NAO_CAMPUS {
 			d9 BEFORE [1, +INF] d10;
 			d10 BEFORE [1, +INF] d11;
 			d11 BEFORE [1, +INF] d12;
-			d12 BEFORE [1, +INF] d13;
-			d13 BEFORE [1, +INF] d14;
-			d14 BEFORE [1, +INF] d15;
-			d15 BEFORE [1, +INF] d16;
-			d16 BEFORE [1, +INF] d17;
-			d17 BEFORE [1, +INF] d18;
-			d18 BEFORE [1, +INF] d19;
-			d19 BEFORE [1, +INF] d20;
-
-			d20 BEFORE [1, +INF] s1;
+			d12 BEFORE [1, +INF] s1;
 
 			CONTAINS [0, +INF] [0, +INF] s0;
 			CONTAINS [0, +INF] [0, +INF] s1;
@@ -256,15 +243,7 @@ DOMAIN NAO_CAMPUS {
 			?u10 = ?user;
 			?u11 = ?user;
 			?u12 = ?user;
-			?u13 = ?user;
-			?u14 = ?user;
-			?u15 = ?user;
-			?u16 = ?user;
-			?u17 = ?user;
-			?u18 = ?user;
-			?u19 = ?user;
-			?u20 = ?user;
-
+						
 			// bind questions
 			?q1 = sp1;
 			?q2 = sp2; 
@@ -279,6 +258,55 @@ DOMAIN NAO_CAMPUS {
 			?q11 = sp11;
 			?q12 = sp12;
 			?q13 = sp13;
+		}
+
+		VALUE CMS(?user) {
+		
+			// OPTIONAL - opening message 
+			s0 <!> InteractionFlow.items.OpenProfile(?u00);
+		
+			// explain physical exercises
+			d13 <!> InteractionFlow.items.Introduce(?e1, ?u13);
+			d14 <!> InteractionFlow.items.Introduce(?e2, ?u14);
+			d15 <!> InteractionFlow.items.Introduce(?e3, ?u15);
+			d16 <!> InteractionFlow.items.Introduce(?e4, ?u16);
+			d17 <!> InteractionFlow.items.Introduce(?e5, ?u17);
+			d18 <!> InteractionFlow.items.Introduce(?e6, ?u18);
+			d19 <!> InteractionFlow.items.Introduce(?e7, ?u19);
+			d20 <!> InteractionFlow.items.Introduce(?e8, ?u20);
+			
+			// OPTIONAL - closing message 
+			s1 <!> InteractionFlow.items.CloseProfile(?u01);
+			
+			
+			// ordering
+			s0 BEFORE [1, +INF] d13;
+			
+			// profiling flow
+			d13 BEFORE [1, +INF] d14;
+			d14 BEFORE [1, +INF] d15;
+			d15 BEFORE [1, +INF] d16;
+			d16 BEFORE [1, +INF] d17;
+			d17 BEFORE [1, +INF] d18;
+			d18 BEFORE [1, +INF] d19;
+			d19 BEFORE [1, +INF] d20;
+
+			d20 BEFORE [1, +INF] s1;
+
+			CONTAINS [0, +INF] [0, +INF] s0;
+			CONTAINS [0, +INF] [0, +INF] s1;
+			
+			// bind user
+			?u00 = ?user;
+			
+			?u13 = ?user;
+			?u14 = ?user;
+			?u15 = ?user;
+			?u16 = ?user;
+			?u17 = ?user;
+			?u18 = ?user;
+			?u19 = ?user;
+			?u20 = ?user;
 
 			// bind exercises
 			?e1 = cms1;
@@ -312,11 +340,13 @@ DOMAIN NAO_CAMPUS {
 		
 			d0 <!> NaoController.actions._Explain(?e0, ?u0);
 			d1 <!> NaoController.actions._Show(?e1, ?u1);
+			d2 <!> KinematicMonitoring.commands._Monitor(?e2);
 			
 			CONTAINS [0, +INF] [0, +INF] d0;
 			CONTAINS [0, +INF] [0, +INF] d1;
+			CONTAINS [0, +INF] [0, +INF] d2;
 			
-			d0 BEFORE [1, +INF] d1;
+			d1 START-START [0, 0] d2;
 			
 			// set user
 			?u0 = ?u;
@@ -325,6 +355,7 @@ DOMAIN NAO_CAMPUS {
 			// set exercise
 			?e0 = ?ex;
 			?e1 = ?ex;
+			?e2 = ?ex;
 		}
 		
 		VALUE  Administrate(?ex, ?u) {
@@ -336,7 +367,7 @@ DOMAIN NAO_CAMPUS {
 			CONTAINS [0, +INF] [0, +INF] d1;
 
 			// set monitoring time interval
-			d0 CONTAINS [0, +INF] [0, +INF] d1;			
+			d1 START-START [0, 0] d0;
 			
 			// set user
 			?u0 = ?u;

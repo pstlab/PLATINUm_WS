@@ -123,86 +123,43 @@ public class PlatinumWsAppViewController implements ErrorController {
 	@GetMapping("/plan")
 	public String plan(Model model) {
 		
-		try {
-
-			// initialize JSON plan description
-			String jplan = this.mapper.createObjectNode().toPrettyString();
-			// check if the planner has been configured
-			SolutionPlan plan = this.planning.getSolutionPlan();
-			if (plan != null) {
-
-				// convert solution plan	
-				ObjectNode jnode = this.mapper.plan2json(plan);
-				// format plan object as JSON string
-				jplan = jnode.toPrettyString();
-				// add last update time properly formatted
-				SimpleDateFormat formatter = new SimpleDateFormat("HH:mm (dd-MM-YYYY)");
-				model.addAttribute("updateTime", formatter.format(this.planning.getTime()));
-			}
-			
-			// add attribute
-			model.addAttribute("plannerOutput", jplan);
-
-		} catch (IOException ex) {
-			logger.warn("Unable to parse the solution plan as JSON object " + ex.getMessage());
-			model.addAttribute("plannerOutput", "{}");
-		}
-		
-		model.addAttribute("plannerReady", this.planning.isReady());
-		model.addAttribute("page", "plan");
+        String domain = planning.getDomainDescriptionFile();
+        String problem = planning.getProblemDescriptionFile();
+        String domainSource = readPlanningInput(model, domain, "DDL");
+        model.addAttribute("selectedDdl", domainSource);
+        model.addAttribute("selectedDdlName", domain == null ? null : Paths.get(domain).getFileName().toString());
+        model.addAttribute("selectedPdlName", problem == null ? null : Paths.get(problem).getFileName().toString());
+        if (!model.containsAttribute("editedPdl")) model.addAttribute("editedPdl", readPlanningInput(model, problem, "PDL"));
+        model.addAttribute("plannerReady", domainSource != null);
+        model.addAttribute("page", "plan");
         return "plan";
-	}
+    }
 
-	/**
-	 * 
-	 * @param model
-	 * @return
-	 */
-	@PostMapping("/plan/synthesis")
-	public String synthesis(RedirectAttributes redirectAttributes, Model model) {
+    private String readPlanningInput(Model model, String path, String kind) {
+        if (path == null) return null;
+        try {
+            return java.nio.file.Files.readString(Paths.get(path));
+        } catch (IOException ex) {
+            model.addAttribute("planningInputError", "Unable to read the selected " + kind + " file: " + path);
+            return null;
+        }
+    }
 
-		try {
-
-			// synthesize a valid plan
-			SolutionPlan plan = this.planning.synthesis();
-			// log plan found
-			logger.debug("Plan found:\n" + plan);
-			if (plan != null) {
-				
-				// format the plan as JSON string
-				String jplan = this.mapper.plan2json(plan).toPrettyString();
-				// add feedback message
-				redirectAttributes.addFlashAttribute("mReady", "Plan found and published to broker");
-				model.addAttribute("plannerOutput", jplan);
-			}
-
-		} catch (IOException ex) {
-			logger.error("Error publishing plan through MQTT Broker: " + ex.getMessage());
-			redirectAttributes.addAttribute("mError", "Unable to publish plan to the broker: " + ex.getMessage());
-			model.addAttribute("plannerOutput", "{}");
-
-		} catch (PlannerConfigurationException ex) {
-			logger.error("Unable to setup planning process: " + ex.getMessage());
-			redirectAttributes.addFlashAttribute("mError", "Unable to setup planning process: " + ex.getMessage());
-			model.addAttribute("plannerOutput", "{}");
-
-		} catch (NoSolutionFoundException ex) {
-
-			logger.warn("Unable to find a valid plan " + ex.getMessage());
-			redirectAttributes.addFlashAttribute("mWarn", "Unable to find a valid plan: " + ex.getMessage());
-			model.addAttribute("plannerOutput", "{}");
-
-		} catch (PlanMarchalingException ex) {
-			logger.warn("Unable to convert plan to valid JSON: " + ex.getMessage());
-			redirectAttributes.addFlashAttribute("mWarn", "Unable to convert plan to valid JSON");
-			model.addAttribute("plannerOutput", "{}");
-		}
-
-		// set attribute
-		model.addAttribute("plannerReady", this.planning.isReady());
-		model.addAttribute("page", "plan");
-        return "plan";
-	}
+    @PostMapping("/plan/synthesis")
+    public String synthesis(@RequestParam("editedPdl") String editedPdl, RedirectAttributes redirectAttributes) {
+        redirectAttributes.addFlashAttribute("editedPdl", editedPdl);
+        try {
+            this.planning.synthesis(editedPdl);
+            redirectAttributes.addFlashAttribute("mReady", "Plan generated using the submitted PDL.");
+        } catch (NoSolutionFoundException ex) {
+            logger.warn("Unable to find a valid plan", ex);
+            redirectAttributes.addFlashAttribute("mWarn", "Unable to find a valid plan: " + ex.getMessage());
+        } catch (PlannerConfigurationException | PlanMarchalingException ex) {
+            logger.warn("Unable to generate a plan", ex);
+            redirectAttributes.addFlashAttribute("mError", "Unable to generate a plan: " + ex.getMessage());
+        }
+        return "redirect:/plan";
+    }
 
     /**
 	 * 

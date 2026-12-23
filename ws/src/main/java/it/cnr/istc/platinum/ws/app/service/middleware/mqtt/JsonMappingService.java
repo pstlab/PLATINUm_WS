@@ -90,6 +90,23 @@ public class JsonMappingService {
                 tknode.put("id", tk.getId()); 
                 // set signature
                 tknode.put("signature", tk.getPredicate().getGroundSignature());
+                var predicate = tk.getPredicate();
+                tknode.put("predicate", predicate.getValue().getLabel());
+                ArrayNode parameters = tknode.putArray("parameters");
+                for (var parameter : predicate.getParameters()) {
+                    switch (parameter.getType()) {
+                        case ENUMERATION_PARAMETER_TYPE -> {
+                            var enumeration = (it.cnr.istc.pst.platinum.ai.framework.parameter.lang.EnumerationParameter) parameter;
+                            parameters.add(String.join("_", enumeration.getValues()));
+                        }
+                        case NUMERIC_PARAMETER_TYPE -> {
+                            var numeric = (it.cnr.istc.pst.platinum.ai.framework.parameter.lang.NumericParameter) parameter;
+                            parameters.add(numeric.getLowerBound() == numeric.getUpperBound()
+                                ? String.valueOf(numeric.getLowerBound())
+                                : "[" + numeric.getLowerBound() + ".." + numeric.getUpperBound() + "]");
+                        }
+                    }
+                }
 
                 // create array object
                 ArrayNode snode = this.mapper.createArrayNode();
